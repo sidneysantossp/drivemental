@@ -9,8 +9,8 @@
     billingMode: "external-checkout",
     paymentProvider: "hotmart",
     checkoutUrls: {
+      essential: "https://pay.hotmart.com/REPLACE_ME_OR_KIWIFY_URL",
       monthly: "https://pay.hotmart.com/REPLACE_ME_OR_KIWIFY_URL",
-      guided: "https://pay.hotmart.com/REPLACE_ME_OR_KIWIFY_URL",
     },
     analyticsMode: "privacy-safe",
   });
