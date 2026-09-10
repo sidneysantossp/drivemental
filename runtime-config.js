@@ -8,7 +8,10 @@
     supabasePublishableKey: "sb_publishable_1Lh5PLaeNXnD_6DFGa6H6A_yhqO0Ocs",
     billingMode: "external-checkout",
     paymentProvider: "hotmart",
-    checkoutUrls: {},
+    checkoutUrls: {
+      essential: "",
+      monthly: "",
+    },
     analyticsMode: "disabled",
   });
 })(window);

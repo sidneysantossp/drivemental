@@ -553,6 +553,13 @@
     const timezone = (input && input.timezone) || "date-only";
     const personal = calculateKinForDate(birthDate);
     const daily = currentDate ? calculateKinForDate(currentDate) : emptyKinResult("nao_implementado");
+    const currentDateStatus = !currentDate
+      ? "nao_implementado"
+      : daily.validation_errors && daily.validation_errors.length
+        ? "invalido"
+        : daily.kin.status === "fora_da_contagem"
+          ? "fora_da_contagem"
+          : "valido";
 
     return {
       engine: buildEngineMeta(),
@@ -567,7 +574,7 @@
           value: currentDate || null,
           timezone,
           source: currentDate ? "sistema" : "nao_informado",
-          status: currentDate ? "valido" : "nao_implementado",
+          status: currentDateStatus,
         },
       },
       personal_map: {

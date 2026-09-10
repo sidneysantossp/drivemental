@@ -7,7 +7,7 @@
 
   root.DriveAstralKnowledge = factory(root.DriveAstralAreaKnowledge).SincronarioKnowledge;
 })(typeof globalThis !== "undefined" ? globalThis : this, function (AreaKnowledge) {
-  const KNOWLEDGE_VERSION = "0.8.0";
+  const KNOWLEDGE_VERSION = "0.9.0";
 
   function normalizeFocusArea(value) {
     const normalized = AreaKnowledge.normalizeAreaId(value);
@@ -64,22 +64,24 @@
       );
     }
 
-    if (!daily || !daily.kin_of_day || !daily.kin_of_day.value) {
-      return emptyGuidance(
-        daily && daily.kin_of_day ? daily.kin_of_day.status : "nao_implementado",
-        focusArea,
-      );
-    }
-
     const interpretation = AreaKnowledge.buildInterpretation(reading, focusArea.id);
+    const isSpecialDay = Boolean(
+      daily
+      && daily.kin_of_day
+      && daily.kin_of_day.status === "fora_da_contagem"
+    );
 
     return {
       classification: "base_conhecimento",
-      status: "derivado",
-      rule_id: "area-coordinate-application-v0.3",
+      status: isSpecialDay ? "derivado_dia_especial" : "derivado",
+      rule_id: isSpecialDay ? "personal-map-special-day-v0.1" : "area-coordinate-application-v0.3",
       focus_area: focusArea,
       interpretation: {
         ...interpretation,
+        specialDay: isSpecialDay,
+        specialDayNote: isSpecialDay
+          ? "Hoje e 0.0 Hunab Ku no metodo adotado. A orientacao usa seu mapa pessoal e a area escolhida, sem atribuir um Kin ao dia."
+          : "",
         contentFallbackUsed: focusArea.contentFallbackUsed,
       },
       safety_note:

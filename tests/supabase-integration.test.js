@@ -21,6 +21,10 @@ const adminAuditTrailMigration = fs.readFileSync(
   "supabase/migrations/202608210001_admin_audit_trail.sql",
   "utf8",
 );
+const launchPlansMigration = fs.readFileSync(
+  "supabase/migrations/202609100001_launch_plan_catalog.sql",
+  "utf8",
+);
 const firstReadingMigration = fs.readFileSync(
   "supabase/migrations/202607160001_first_reading_flow.sql",
   "utf8",
@@ -84,6 +88,9 @@ assert.ok(adminUsersPlansMigration.includes("grant select, insert, update on pub
 assert.ok(adminUsersPlansMigration.includes("grant select, insert, update on public.user_access_plans to authenticated"));
 assert.ok(adminUsersPlansMigration.includes("'premium'"));
 assert.ok(adminUsersPlansMigration.includes("'mentor'"));
+assert.ok(launchPlansMigration.includes("'essential', 'Drive Mental Essencial', 'ESSENCIAL', '9,90'"));
+assert.ok(launchPlansMigration.includes("'premium', 'Drive Mental Completo', 'COMPLETO', '29,90'"));
+assert.ok(launchPlansMigration.includes("set is_visible = false where plan_id = 'mentor'"));
 assert.ok(adminAuditTrailMigration.includes("add column if not exists actor_role text"));
 assert.ok(adminAuditTrailMigration.includes("add column if not exists result text not null default 'success'"));
 assert.ok(adminAuditTrailMigration.includes("add column if not exists request_id text"));

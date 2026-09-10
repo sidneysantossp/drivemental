@@ -8,7 +8,7 @@ const { SynchronizationEngine } = require("../src/domain/sincronario/synchroniza
 const { CoordinatesEngine } = require("../src/domain/sincronario/coordinates-engine.js");
 const { SincronarioKnowledge } = require("../src/domain/sincronario/knowledge.js");
 
-const VALIDATED_KIN_ENGINE_SHA256 = "617686b2cbd2cb8d0dfa87b525835831d29e2b0e54d99e8cb31f989d6b79d961";
+const VALIDATED_KIN_ENGINE_SHA256 = "0b67e14758908d31f8bda01e13115f574fc89667ebf2c5039af0ca514602a4ff";
 const VALIDATED_THIRTEEN_MOONS_ENGINE_SHA256 = "7905ea2d90419352da11ab71684b3fa4cacd22c89b90d9b6c5a71ac5f5f3e4a1";
 
 function addDays(dateValue, days) {

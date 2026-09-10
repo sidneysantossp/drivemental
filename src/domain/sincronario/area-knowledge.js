@@ -133,6 +133,9 @@
     const chakra = dayCoordinates.chakra || {};
     const dailySeal = daily.seal || {};
     const dailyTone = daily.tone || {};
+    const personal = reading && reading.personal_map ? reading.personal_map : {};
+    const personalSeal = personal.seal || {};
+    const personalTone = personal.tone || {};
 
     if (!moon.name || !week.name || !plasma.name || !synchronization.synchronizedKin) {
       return null;
@@ -150,6 +153,10 @@
       navigationKin: synchronization.synchronizedKin,
       dailyTone: dailyTone.name || "não disponível",
       dailySeal: dailySeal.name || "não disponível",
+      personalSeal: personalSeal.name || "não disponível",
+      personalTone: personalTone.name || "não disponível",
+      personalAction: personalSeal.action || "observar",
+      personalEssence: personalSeal.essence || "presença",
     });
 
     return {
@@ -165,6 +172,8 @@
         synchronizedKin: synchronization.synchronizedKin,
         dailyTone: dailyTone.name || null,
         dailySeal: dailySeal.name || null,
+        personalSeal: personalSeal.name || null,
+        personalTone: personalTone.name || null,
       },
     };
   }

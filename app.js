@@ -3,6 +3,7 @@ const ACCOUNT_KEY = "drive-astral-account";
 const SESSION_KEY = "drive-astral-session";
 const PROTOCOL_PROGRESS_KEY = "drive-astral-protocol-progress";
 const JOURNEY_PROGRESS_KEY = "drive-astral-journey-progress";
+const JOURNEY_PROGRESS_BY_CONTEXT_KEY = "drive-astral-journey-progress-by-context";
 const STORAGE_SCHEMA_VERSION = 2;
 const BACKUP_FORMAT_VERSION = "drive-astral-backup-v2";
 const LEGACY_BACKUP_FORMAT_VERSION = "drive-astral-backup-v1";
@@ -25,10 +26,10 @@ const ADMIN_DEFAULT_SETTINGS = Object.freeze({
     globalNotice: "",
   },
   plans: {
-    premiumBadge: "PREMIUM",
+    premiumBadge: "COMPLETO",
     premiumPrice: "29,90",
-    mentorBadge: "MENTOR",
-    mentorPrice: "97,00",
+    mentorBadge: "ESSENCIAL",
+    mentorPrice: "9,90",
     ctaText: "INICIAR A MINHA JORNADA",
     premiumVisible: true,
     mentorVisible: true,
@@ -1167,6 +1168,7 @@ function createBackupPayload() {
     account: state.account ? { ...state.account } : null,
     protocolProgress: loadProtocolProgress(),
     journeyProgress: loadJourneyProgress(),
+    journeyProgressByContext: loadJourneyProgressCollection(),
   };
 }
 
@@ -1193,6 +1195,9 @@ function parseBackupPayload(value) {
       : null,
     journeyProgress: payload.journeyProgress && typeof payload.journeyProgress === "object"
       ? payload.journeyProgress
+      : null,
+    journeyProgressByContext: payload.journeyProgressByContext && typeof payload.journeyProgressByContext === "object"
+      ? payload.journeyProgressByContext
       : null,
   };
 }
@@ -1249,7 +1254,10 @@ async function restoreLocalBackup(file) {
       localStorage.setItem(PROTOCOL_PROGRESS_KEY, JSON.stringify(restored.protocolProgress));
     }
     if (restored.journeyProgress) {
-      localStorage.setItem(JOURNEY_PROGRESS_KEY, JSON.stringify(restored.journeyProgress));
+      saveJourneyProgressLocally(restored.journeyProgress);
+    }
+    if (restored.journeyProgressByContext) {
+      localStorage.setItem(JOURNEY_PROGRESS_BY_CONTEXT_KEY, JSON.stringify(restored.journeyProgressByContext));
     }
     render();
   } catch {
@@ -1414,6 +1422,10 @@ function validateBirthDateForProduct(value) {
 
   if (month === 2 && day === 29) {
     return { status: "pending_method_decision" };
+  }
+
+  if (String(value) > todayForEngine()) {
+    return { status: "future" };
   }
 
   return { status: "valid" };
@@ -1849,6 +1861,13 @@ function hasPremiumAccess() {
     && account.accessPlans.some(isActiveAccessPlan);
 }
 
+function hasAllAreasAccess() {
+  if (isAdminProfile()) return true;
+  if ((state.account || {}).accessMode === "local-demo") return true;
+  const planId = currentPlanId();
+  return ["premium", "mentor", "monthly", "guided", "drive", "drive-astral", "jornada-guiada"].includes(planId);
+}
+
 function currentPlanId() {
   if (isAdminProfile()) {
     return "admin";
@@ -1873,16 +1892,16 @@ function currentPlanBadge() {
   const planId = currentPlanId();
   const labels = {
     admin: "ADMIN",
-    mentor: "MENTOR",
-    guided: "MENTOR",
-    "jornada-guiada": "MENTOR",
+    mentor: "COMPLETO",
+    guided: "COMPLETO",
+    "jornada-guiada": "COMPLETO",
     essential: "ESSENCIAL",
     essencial: "ESSENCIAL",
     basic: "ESSENCIAL",
-    premium: "PREMIUM",
-    monthly: "PREMIUM",
-    drive: "PREMIUM",
-    "drive-astral": "PREMIUM",
+    premium: "COMPLETO",
+    monthly: "COMPLETO",
+    drive: "COMPLETO",
+    "drive-astral": "COMPLETO",
     free: "FREE",
   };
   return labels[planId] || planId.toUpperCase();
@@ -1922,10 +1941,15 @@ function freeConsultationUsed() {
 }
 
 function canStartConsultationForArea(areaId) {
-  if (hasPremiumAccess()) {
+  if (hasAllAreasAccess()) {
     return true;
   }
   const normalizedAreaId = normalizeAreaId(areaId);
+  if (["essential", "essencial", "basic"].includes(currentPlanId())) {
+    return normalizedAreaId === normalizeAreaId(
+      (state.account && state.account.primaryAreaId) || freeAllowedConsultationAreaId(),
+    );
+  }
   const allowedAreaId = freeAllowedConsultationAreaId();
   if (allowedAreaId) {
     return normalizedAreaId === allowedAreaId;
@@ -3168,7 +3192,7 @@ function LandingScreen() {
     ["chart", "Linha do Tempo", "Registre acontecimentos para reconhecer mudan&ccedil;as, escolhas e aprendizados.", "Dispon&iacute;vel"],
     ["history", "Hist&oacute;rico Pessoal", "Relembre leituras e perceba como sua jornada evolui ao longo do tempo.", "Dispon&iacute;vel"],
     ["home", "Painel da Jornada", "Encontre prioridades, registros e pr&oacute;ximos passos em um &uacute;nico lugar.", "Dispon&iacute;vel"],
-    ["calendar", "Acompanhamento Guiado", "Uma jornada premium de 90 dias, extens&iacute;vel a 180, adaptada aos resultados e relatos do usu&aacute;rio.", "Plano Premium"],
+    ["calendar", "Jornada de 30 dias", "Uma sequ&ecirc;ncia de reflex&otilde;es e a&ccedil;&otilde;es conectadas ao mapa pessoal e &agrave; &aacute;rea escolhida.", "Planos mensais"],
   ];
   const benefits = [
     ["heart", "Clareza emocional", "Organize o que est&aacute; percebendo e reconhe&ccedil;a temas que merecem mais aten&ccedil;&atilde;o."],
@@ -3189,9 +3213,9 @@ function LandingScreen() {
     ["O Drive Mental substitui terapia ou aconselhamento profissional?", "N&atilde;o. O conte&uacute;do n&atilde;o substitui acompanhamento m&eacute;dico, psicol&oacute;gico, jur&iacute;dico, financeiro ou qualquer orienta&ccedil;&atilde;o profissional especializada."],
     ["Quais dados preciso informar?", "Para preparar o mapa inicial, a plataforma utiliza seu nome, data de nascimento e a &aacute;rea em que deseja contextualizar a leitura. A p&aacute;gina de privacidade explica como esses dados s&atilde;o armazenados nesta fase."],
     ["Posso come&ccedil;ar gratuitamente?", "Sim. Voc&ecirc; poder&aacute; fazer uma consulta inicial gratuita para conhecer seu mapa e entender como a plataforma organiza a leitura."],
-    ["Qual &eacute; a diferen&ccedil;a entre a assinatura e o acompanhamento premium?", "A assinatura mensal amplia o acesso a consultas em outras &aacute;reas da vida, hist&oacute;rico e recursos recorrentes. O acompanhamento premium acrescenta uma jornada guiada de 90 dias, renov&aacute;vel at&eacute; 180, com metas, check-ins, di&aacute;rio de dificuldades, a&ccedil;&otilde;es adaptadas e painel de evolu&ccedil;&atilde;o."],
-    ["Como o acompanhamento se adapta ao meu momento?", "A jornada parte dos resultados das suas consultas e dos check-ins registrados por voc&ecirc;. Dificuldades, percep&ccedil;&otilde;es e avan&ccedil;os alimentam a organiza&ccedil;&atilde;o das pr&oacute;ximas a&ccedil;&otilde;es e alertas do plano."],
-    ["O acompanhamento premium substitui um profissional?", "N&atilde;o. Mesmo no plano guiado, o Drive Mental continua sendo uma ferramenta de autoconhecimento e organiza&ccedil;&atilde;o pessoal. Ele n&atilde;o substitui acompanhamento m&eacute;dico, psicol&oacute;gico, financeiro ou profissional especializado."],
+    ["Qual &eacute; a diferen&ccedil;a entre os planos?", "O Essencial concentra a jornada em uma &aacute;rea principal. O Completo libera consultas nas diferentes &aacute;reas, hist&oacute;rico comparativo e todos os recursos recorrentes dispon&iacute;veis."],
+    ["Como a jornada se conecta ao meu momento?", "A leitura combina o contexto coletivo da data, a &aacute;rea escolhida e a lente simb&oacute;lica do mapa pessoal. As pr&aacute;ticas s&atilde;o editoriais e n&atilde;o representam previs&atilde;o ou diagn&oacute;stico."],
+    ["A assinatura substitui um profissional?", "N&atilde;o. O Drive Mental continua sendo uma ferramenta de autoconhecimento e organiza&ccedil;&atilde;o pessoal. Ele n&atilde;o substitui acompanhamento m&eacute;dico, psicol&oacute;gico, financeiro ou profissional especializado."],
   ];
 
   return `
@@ -3244,7 +3268,7 @@ function LandingScreen() {
           <div><strong>260</strong><span>Kins no ciclo</span></div>
           <div><strong>13</strong><span>Luas para navegar o ano</span></div>
           <div><strong>7</strong><span>&Aacute;reas de aplica&ccedil;&atilde;o</span></div>
-          <div><strong>90</strong><span>Dias de acompanhamento premium</span></div>
+          <div><strong>30</strong><span>Dias de jornada pr&aacute;tica</span></div>
         </section>
 
         <section id="produto" class="sales-section product-intro-section">
@@ -3340,32 +3364,32 @@ function LandingScreen() {
           </div>
           <div class="guided-program-showcase">
             <div class="guided-program-copy">
-              <span class="eyebrow">04 &middot; ACOMPANHAMENTO GUIADO PREMIUM</span>
-              <h3>Um plano de 90 dias para transformar inten&ccedil;&atilde;o em const&acirc;ncia.</h3>
-              <p>Seus check-ins e aprendizados ajudam a ajustar prioridades e pequenas a&ccedil;&otilde;es ao longo da jornada.</p>
+              <span class="eyebrow">04 &middot; JORNADA DE 30 DIAS</span>
+              <h3>Uma sequ&ecirc;ncia pr&aacute;tica para transformar inten&ccedil;&atilde;o em const&acirc;ncia.</h3>
+              <p>A jornada conecta a &aacute;rea escolhida e a lente do mapa pessoal a pequenas a&ccedil;&otilde;es e registros di&aacute;rios.</p>
               <div class="guided-duration">
-                <strong>90 dias</strong>
-                <span>Jornada inicial estruturada</span>
+                <strong>30 dias</strong>
+                <span>Jornada estruturada</span>
                 <i></i>
-                <strong>180 dias</strong>
-                <span>Continuidade opcional</span>
+                <strong>3 momentos</strong>
+                <span>Manh&atilde;, dia e noite</span>
               </div>
             </div>
             <div class="guided-dashboard-preview" aria-label="Exemplo do dashboard de acompanhamento guiado">
               <header>
-                <div><small>JORNADA GUIADA</small><strong>Dia 24 de 90</strong></div>
+                <div><small>JORNADA PESSOAL</small><strong>Dia 8 de 30</strong></div>
                 <span>27% conclu&iacute;do</span>
               </header>
               <div class="guided-progress"><span style="width: 27%"></span></div>
               <div class="guided-preview-grid">
                 <article><small>FOCO ATUAL</small><strong>Organizar limites e prioridades</strong><span>${icon("target")} Semana 4</span></article>
-                <article><small>EVOLU&Ccedil;&Atilde;O</small><strong>8 check-ins</strong><span>${icon("chart")} Consist&ecirc;ncia em alta</span></article>
+                <article><small>PROGRESSO</small><strong>8 dias registrados</strong><span>${icon("chart")} Continuidade da jornada</span></article>
               </div>
               <div class="guided-diary-card">
                 <span>${icon("book")}</span>
-                <div><small>DI&Aacute;RIO DE DIFICULDADES</small><strong>&ldquo;Estou perdendo foco no meio do dia.&rdquo;</strong><p>Pr&oacute;xima a&ccedil;&atilde;o sugerida: reduzir a meta e criar um bloco de 25 minutos sem interrup&ccedil;&otilde;es.</p></div>
+                <div><small>REGISTRO DE APRENDIZADO</small><strong>&ldquo;Hoje simplifiquei minha prioridade.&rdquo;</strong><p>A&ccedil;&atilde;o da jornada: concluir um passo verific&aacute;vel e registrar o que avan&ccedil;ou.</p></div>
               </div>
-              <div class="guided-alert">${icon("info")} <span>Check-in de energia dispon&iacute;vel hoje &middot; 3 minutos</span></div>
+              <div class="guided-alert">${icon("info")} <span>Pr&aacute;tica do dia dispon&iacute;vel &middot; 3 minutos</span></div>
             </div>
           </div>
           <div class="showcase-cta">
@@ -3403,9 +3427,9 @@ function LandingScreen() {
 
         <section id="premium" class="sales-section plans-section">
           <div class="section-heading is-centered">
-            <span class="eyebrow">Planos para cada etapa</span>
+            <span class="eyebrow">Beta fundador &middot; 30 vagas</span>
             <h2>Comece com uma resposta. Continue com uma jornada.</h2>
-            <p>O Drive Mental acompanha diferentes momentos, da primeira dire&ccedil;&atilde;o a uma jornada guiada de consist&ecirc;ncia.</p>
+            <p>Os valores fundadores de R$ 9,90 e R$ 29,90 ser&atilde;o oferecidos aos primeiros 30 assinantes para validar a experi&ecirc;ncia.</p>
           </div>
           <div class="plans-grid">
             <article class="plan-card">
@@ -3421,34 +3445,33 @@ function LandingScreen() {
               <button class="button-ghost button-large" data-route="signup" type="button">Fazer consulta gr&aacute;tis</button>
             </article>
             <article class="plan-card is-featured">
-              <span class="plan-badge">PREMIUM</span>
-              <span class="plan-label">Assinatura mensal</span>
-              <h3>Drive Mental</h3>
-              <p>Acompanhe diferentes &aacute;reas da vida e mantenha suas prioridades vis&iacute;veis ao longo do tempo.</p>
+              <span class="plan-badge">ESSENCIAL</span>
+              <span class="plan-label">Assinatura mensal &middot; valor fundador</span>
+              <h3>Drive Mental Essencial</h3>
+              <p>Acompanhe sua &aacute;rea principal com uma leitura, um protocolo di&aacute;rio e uma jornada de 30 dias.</p>
               <ul>
-                <li>${icon("check")} Novas consultas mensais</li>
-                <li>${icon("check")} Outras &aacute;reas da vida</li>
+                <li>${icon("check")} Uma &aacute;rea principal</li>
+                <li>${icon("check")} Jornada completa de 30 dias</li>
                 <li>${icon("check")} Hist&oacute;rico e snapshots</li>
+                <li>${icon("check")} Protocolos e registros pessoais</li>
+              </ul>
+              <div class="plan-price"><span>R$</span>9,90</div>
+              ${CommercialPlanAction("essential")}
+            </article>
+            <article class="plan-card is-guided">
+              <span class="plan-badge">COMPLETO</span>
+              <span class="plan-label">Assinatura mensal &middot; valor fundador</span>
+              <h3>Drive Mental Completo</h3>
+              <p>Acompanhe diferentes &aacute;reas da vida e compare suas leituras ao longo do tempo.</p>
+              <ul>
+                <li>${icon("check")} Todas as &aacute;reas da vida</li>
+                <li>${icon("check")} Jornada completa de 30 dias</li>
+                <li>${icon("check")} Hist&oacute;rico comparativo</li>
                 <li>${icon("check")} Linha do Tempo C&oacute;smica</li>
                 <li>${icon("check")} Protocolos e registros pessoais</li>
               </ul>
               <div class="plan-price"><span>R$</span>29,90</div>
               ${CommercialPlanAction("monthly")}
-            </article>
-            <article class="plan-card is-guided">
-              <span class="plan-badge">MENTOR</span>
-              <span class="plan-label">Acompanhamento premium</span>
-              <h3>Jornada Guiada</h3>
-              <p>Transforme clareza em um plano acompanhado de 90 dias, com extens&atilde;o at&eacute; 180.</p>
-              <ul>
-                <li>${icon("check")} Plano baseado nas consultas</li>
-                <li>${icon("check")} Dashboard de evolu&ccedil;&atilde;o e performance</li>
-                <li>${icon("check")} Check-ins e di&aacute;rio de dificuldades</li>
-                <li>${icon("check")} A&ccedil;&otilde;es pr&aacute;ticas adaptadas</li>
-                <li>${icon("check")} Metas, marcos e alertas da jornada</li>
-              </ul>
-              <div class="plan-price"><span>R$</span>97,00</div>
-              ${CommercialPlanAction("guided")}
             </article>
           </div>
         </section>
@@ -3768,7 +3791,7 @@ function OnboardingScreen() {
           <div class="onboarding-field">
             <label for="onboarding-birth">Sua data de nascimento</label>
             <p>Ela ser&aacute; utilizada pelo motor do Drive Mental para calcular sua base pessoal dentro do Sincron&aacute;rio.</p>
-            <div class="onboarding-input-wrap">${icon("calendar")}<input id="onboarding-birth" name="birth" type="date" value="${escapeHtml(state.birth)}" aria-describedby="onboarding-birth-help" required /></div>
+            <div class="onboarding-input-wrap">${icon("calendar")}<input id="onboarding-birth" name="birth" type="date" max="${todayForEngine()}" value="${escapeHtml(state.birth)}" aria-describedby="onboarding-birth-help" required /></div>
             <small id="onboarding-birth-help" class="onboarding-field-status ${isBirthValid ? "is-valid" : birthStatus === "empty" ? "" : "is-invalid"}" aria-live="polite"><i aria-hidden="true">${icon("check")}</i><span>${birthStatusCopy}</span></small>
           </div>
           <div class="onboarding-field">
@@ -3937,26 +3960,26 @@ function adminFallbackPlans(settings = mergedAdminSettings()) {
       features: ["Primeira consulta", "Mapa essencial", "Historico local"],
     },
     {
+      plan_id: "essential",
+      display_name: "Drive Mental Essencial",
+      badge: settings.plans.mentorBadge,
+      price_label: settings.plans.mentorPrice,
+      billing_label: "mensal",
+      description: "Uma area principal, jornada de 30 dias, historico e protocolos pessoais.",
+      cta_text: settings.plans.ctaText,
+      is_visible: settings.plans.mentorVisible,
+      features: ["Uma area principal", "Jornada de 30 dias", "Historico e protocolos"],
+    },
+    {
       plan_id: "premium",
-      display_name: "Drive Mental",
+      display_name: "Drive Mental Completo",
       badge: settings.plans.premiumBadge,
       price_label: settings.plans.premiumPrice,
       billing_label: "mensal",
-      description: "Consultas recorrentes, historico e recursos premium da plataforma.",
+      description: "Todas as areas, jornada de 30 dias, historico comparativo e recursos recorrentes.",
       cta_text: settings.plans.ctaText,
       is_visible: settings.plans.premiumVisible,
-      features: ["Novas consultas mensais", "Historico e snapshots", "Protocolos pessoais"],
-    },
-    {
-      plan_id: "mentor",
-      display_name: "Jornada Guiada",
-      badge: settings.plans.mentorBadge,
-      price_label: settings.plans.mentorPrice,
-      billing_label: "acompanhamento",
-      description: "Plano acompanhado para transformar consultas em plano de acao.",
-      cta_text: settings.plans.ctaText,
-      is_visible: settings.plans.mentorVisible,
-      features: ["Dashboard de evolucao", "Check-ins", "Metas e alertas da jornada"],
+      features: ["Todas as areas", "Jornada de 30 dias", "Historico comparativo"],
     },
   ];
 }
@@ -5851,7 +5874,11 @@ function journeyContextKey() {
 
 function loadJourneyProgress() {
   try {
-    const progress = JSON.parse(localStorage.getItem(JOURNEY_PROGRESS_KEY));
+    const contextKey = journeyContextKey();
+    const collection = loadJourneyProgressCollection();
+    const legacy = JSON.parse(localStorage.getItem(JOURNEY_PROGRESS_KEY));
+    const progress = collection[contextKey]
+      || (legacy && legacy.contextKey === contextKey ? legacy : null);
     if (
       !progress
       || !parseDateOnly(progress.startDate)
@@ -5869,6 +5896,27 @@ function loadJourneyProgress() {
   }
 }
 
+function loadJourneyProgressCollection() {
+  try {
+    const collection = JSON.parse(localStorage.getItem(JOURNEY_PROGRESS_BY_CONTEXT_KEY));
+    return collection && typeof collection === "object" && !Array.isArray(collection)
+      ? collection
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveJourneyProgressLocally(progress) {
+  if (!progress || !progress.contextKey) {
+    return;
+  }
+  const collection = loadJourneyProgressCollection();
+  collection[progress.contextKey] = progress;
+  localStorage.setItem(JOURNEY_PROGRESS_BY_CONTEXT_KEY, JSON.stringify(collection));
+  localStorage.setItem(JOURNEY_PROGRESS_KEY, JSON.stringify(progress));
+}
+
 function ensureJourneyProgress() {
   const existing = loadJourneyProgress();
   if (existing) {
@@ -5880,7 +5928,7 @@ function ensureJourneyProgress() {
     startDate: todayForEngine(),
     completedDays: [],
   };
-  localStorage.setItem(JOURNEY_PROGRESS_KEY, JSON.stringify(progress));
+  saveJourneyProgressLocally(progress);
   return progress;
 }
 
@@ -5901,7 +5949,7 @@ function journeyAccessPolicy() {
   const isAdmin = isAdminProfile();
   const isEssential = ["essential", "essencial", "basic"].includes(planId);
   const hasFullAccess = isAdmin || ["premium", "mentor", "monthly", "guided", "drive", "drive-astral", "jornada-guiada"].includes(planId);
-  const allowedDays = hasFullAccess ? 30 : isEssential ? 3 : 0;
+  const allowedDays = hasFullAccess || isEssential ? 30 : 0;
   const planLabel = isAdmin ? "Admin" : isEssential ? "Essencial" : hasFullAccess ? "Completo" : "Free";
 
   return {
@@ -6026,7 +6074,7 @@ function toggleJourneyDay(dayNumber) {
     startDate: progress.startDate,
     completedDays,
   };
-  localStorage.setItem(JOURNEY_PROGRESS_KEY, JSON.stringify(nextProgress));
+  saveJourneyProgressLocally(nextProgress);
   if (isSupabaseMode()) {
     supabaseService().saveJourneyProgress(nextProgress).catch(() => {
       // The local progress remains available while offline.
@@ -6043,6 +6091,13 @@ function journeyPlan(reading = state.reading) {
   const areaTitle = interpretation ? interpretation.areaTitle : "Vis&atilde;o Geral";
   const direction = essentialDirectionCopy[areaId] || essentialDirectionCopy.general;
   const dailyPractice = interpretation && (interpretation.dailyPractice || interpretation.suggestedPractice);
+  const personal = reading && reading.personal_map ? reading.personal_map : {};
+  const seal = personal.seal || {};
+  const tone = personal.tone || {};
+  const personalLens = seal.action && seal.essence
+    ? `${decodeStoredText(seal.action)} com ${decodeStoredText(seal.essence).toLowerCase()}`
+    : "agir com presen&ccedil;a";
+  const areaLens = decodeStoredText(direction.direction || areaTitle);
   const days = [];
 
   for (const phase of journeyPhases) {
@@ -6054,8 +6109,12 @@ function journeyPlan(reading = state.reading) {
         phaseTitle: phase.title,
         phaseSubtitle: phase.subtitle,
         phaseDescription: phase.description,
-        mantra: number === 1 ? direction.mantra : phase.mantras[index],
-        action: number === 1 && dailyPractice ? dailyPractice : phase.actions[index],
+        mantra: number === 1
+          ? direction.mantra
+          : `${phase.mantras[index]} Hoje, leve essa frase para ${personalLens}.`,
+        action: number === 1 && dailyPractice
+          ? dailyPractice
+          : `${phase.actions[index]} Relacione o registro a ${areaLens.toLowerCase()} e use como lente pessoal: ${personalLens}.`,
         areaTitle,
       });
     }
@@ -7156,8 +7215,8 @@ function adminSettingsFromForm(formData) {
     plans: {
       premiumBadge: String(formData.get("premiumBadge") || "").trim() || "PREMIUM",
       premiumPrice: String(formData.get("premiumPrice") || "").trim() || "29,90",
-      mentorBadge: String(formData.get("mentorBadge") || "").trim() || "MENTOR",
-      mentorPrice: String(formData.get("mentorPrice") || "").trim() || "97,00",
+      mentorBadge: String(formData.get("mentorBadge") || "").trim() || "ESSENCIAL",
+      mentorPrice: String(formData.get("mentorPrice") || "").trim() || "9,90",
       ctaText: String(formData.get("ctaText") || "").trim() || "INICIAR A MINHA JORNADA",
       premiumVisible: formData.get("premiumVisible") === "on",
       mentorVisible: formData.get("mentorVisible") === "on",
@@ -7387,6 +7446,15 @@ async function submitOnboarding(birthValue) {
     setState({
       birth,
       authNotice: "Informe uma data de nascimento v&aacute;lida para continuar.",
+      authNoticeKind: "error",
+    });
+    return;
+  }
+
+  if (validation.status === "future") {
+    setState({
+      birth,
+      authNotice: "A data de nascimento n&atilde;o pode estar no futuro.",
       authNoticeKind: "error",
     });
     return;
@@ -8237,6 +8305,7 @@ function bindEvents() {
           localStorage.removeItem(SESSION_KEY);
           localStorage.removeItem(PROTOCOL_PROGRESS_KEY);
           localStorage.removeItem(JOURNEY_PROGRESS_KEY);
+          localStorage.removeItem(JOURNEY_PROGRESS_BY_CONTEXT_KEY);
           state = {
             ...defaultState,
             route: "landing",
@@ -8268,6 +8337,7 @@ function bindEvents() {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(PROTOCOL_PROGRESS_KEY);
       localStorage.removeItem(JOURNEY_PROGRESS_KEY);
+      localStorage.removeItem(JOURNEY_PROGRESS_BY_CONTEXT_KEY);
       state = {
         ...defaultState,
         route: "landing",
@@ -8579,7 +8649,7 @@ async function hydrateSupabaseProgress() {
       date: protocolDateKey(),
     });
     if (progress.journey) {
-      localStorage.setItem(JOURNEY_PROGRESS_KEY, JSON.stringify(progress.journey));
+      saveJourneyProgressLocally(progress.journey);
     }
     if (progress.protocol) {
       localStorage.setItem(PROTOCOL_PROGRESS_KEY, JSON.stringify(progress.protocol));
