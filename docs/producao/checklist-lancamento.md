@@ -1,6 +1,6 @@
 # Checklist de lancamento
 
-Atualizado em 24 de junho de 2026.
+Atualizado em 10 de setembro de 2026.
 
 ## Pronto para beta publico
 
@@ -14,6 +14,10 @@ Atualizado em 24 de junho de 2026.
 - [x] Cabecalhos de seguranca em servidor local, Netlify e Vercel.
 - [x] Configuracao explicita `production` com Supabase publico.
 - [x] Testes automatizados dos motores e das telas.
+- [x] Datas futuras bloqueadas no cadastro.
+- [x] Dia Fora do Tempo (`29/02`) tratado sem interromper a leitura pessoal.
+- [x] Progresso de jornadas diferentes preservado por contexto.
+- [x] Planos fundadores alinhados em R$ 9,90 e R$ 29,90 para 30 vagas.
 
 ## Obrigatorio antes de contas reais
 
@@ -45,7 +49,7 @@ Atualizado em 24 de junho de 2026.
 
 ## Metodologia
 
-- [ ] Formalizar a decisao de produto para nascidos em `29/02`.
+- [x] Formalizar a decisao de produto para nascidos em `29/02`: Kin pessoal calculado pela contagem civil; `29/02` como data atual e Dia Fora do Tempo, sem Kin diario.
 - [ ] Concluir validacao separada de Onda Encantada, Castelo e Harmonica.
 - [ ] Manter Familia Terrestre e Oraculo identificados como validacao separada.
 - [ ] Reexecutar comparadores e registrar novo hash a cada alteracao do motor.
