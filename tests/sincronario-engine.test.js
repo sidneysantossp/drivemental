@@ -111,7 +111,7 @@ assert.ok(contract.rules_applied.includes("daily-personal-kin-relationship-v0.4"
 
 const enrichedContract = SincronarioKnowledge.enrichReading(contract, { focusArea: "financas" });
 assert.strictEqual(enrichedContract.engine.version, "0.4.0");
-assert.strictEqual(enrichedContract.knowledge_base.version, "0.8.0");
+assert.strictEqual(enrichedContract.knowledge_base.version, "0.9.0");
 assert.strictEqual(enrichedContract.knowledge_base.content_version, "area-knowledge-v0.3");
 assert.strictEqual(enrichedContract.input.focus_area.value, "work-prosperity");
 assert.strictEqual(enrichedContract.guidance.status, "derivado");
@@ -284,10 +284,26 @@ const relationshipFocus = SincronarioKnowledge.normalizeFocusArea("relationships
 assert.strictEqual(relationshipFocus.key, "love-relationships");
 
 const invalidGuidance = SincronarioKnowledge.enrichReading(null, { focusArea: "desconhecido" });
-assert.strictEqual(invalidGuidance.knowledge_base.version, "0.8.0");
+assert.strictEqual(invalidGuidance.knowledge_base.version, "0.9.0");
 assert.strictEqual(invalidGuidance.guidance.status, "invalido");
 assert.strictEqual(invalidGuidance.guidance.focus_area.key, "general");
 assert.strictEqual(invalidGuidance.guidance.focus_area.contentFallbackUsed, true);
+
+const invalidCurrentDate = SincronarioEngine.calculate({
+  birthDate: "1990-01-01",
+  currentDate: "2026-02-30",
+});
+assert.strictEqual(invalidCurrentDate.input.current_date.status, "invalido");
+assert.strictEqual(invalidCurrentDate.daily.kin_of_day.status, "invalido");
+
+const specialDayReading = SincronarioKnowledge.enrichReading(
+  SincronarioEngine.calculate({ birthDate: "1990-01-01", currentDate: "2028-02-29" }),
+  { focusArea: "general" },
+);
+assert.strictEqual(specialDayReading.input.current_date.status, "fora_da_contagem");
+assert.strictEqual(specialDayReading.guidance.status, "derivado_dia_especial");
+assert.strictEqual(specialDayReading.guidance.interpretation.specialDay, true);
+assert.ok(specialDayReading.guidance.interpretation.specialDayNote.includes("0.0 Hunab Ku"));
 
 const earthFamilyCases = [
   [5, "Polar", "polar"],
