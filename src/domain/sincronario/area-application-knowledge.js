@@ -6,7 +6,7 @@
 
   root.DriveAstralAreaApplicationKnowledge = factory().AreaApplicationKnowledge;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
-  const CONTENT_VERSION = "area-application-knowledge-v0.1";
+  const CONTENT_VERSION = "area-application-knowledge-v0.2";
 
   const areaApplicationKnowledge = Object.freeze({
     general: Object.freeze({
@@ -414,6 +414,19 @@
       dailyTone: input && input.dailyTone || "não disponível",
       dailySeal: input && input.dailySeal || "não disponível",
     });
+    const personalSeal = String(input && input.personalSeal || "não disponível");
+    const personalTone = String(input && input.personalTone || "não disponível");
+    const personalAction = String(input && input.personalAction || "observar").toLowerCase();
+    const personalEssence = String(input && input.personalEssence || "presença").toLowerCase();
+    const baseQuestion = selectQuestion(
+      area,
+      input && input.moonNumber,
+      input && input.weekNumber,
+      input && input.plasmaNumber,
+    );
+    const basePractice = area.practices[weekName]
+      || `Escolha uma ação breve relacionada a ${area.focusTerms.slice(0, 2).join(" e ")}.`;
+    const personalText = `No seu mapa, ${personalSeal} e o tom ${personalTone} acrescentam uma lente pessoal: pratique ${personalAction} com atenção a ${personalEssence}.`;
 
     return {
       areaId: input && input.areaId,
@@ -423,15 +436,10 @@
       weekTranslation: weekText,
       plasmaTranslation: plasmaText,
       navigationTranslation: navigationText,
-      applicationSummary: [moonText, weekText, plasmaText, navigationText].join(" "),
-      reflectionQuestion: selectQuestion(
-        area,
-        input && input.moonNumber,
-        input && input.weekNumber,
-        input && input.plasmaNumber,
-      ),
-      dailyPractice: area.practices[weekName]
-        || `Escolha uma ação breve relacionada a ${area.focusTerms.slice(0, 2).join(" e ")}.`,
+      personalTranslation: personalText,
+      applicationSummary: [moonText, weekText, plasmaText, personalText, navigationText].join(" "),
+      reflectionQuestion: `${baseQuestion} Ao responder, considere como ${personalAction} pode expressar ${personalEssence} nesta área.`,
+      dailyPractice: `${basePractice} Use como lente pessoal: ${personalAction} com ${personalEssence}.`,
       contentVersion: CONTENT_VERSION,
     };
   }
