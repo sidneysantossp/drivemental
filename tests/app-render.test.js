@@ -226,19 +226,20 @@ const landingHtml = landingContext.__getHtml();
 assert.ok(landingHtml.includes("Clareza para escolher"));
 assert.ok(landingHtml.includes("Come&ccedil;ar gratuitamente"));
 assert.ok(landingHtml.includes("Como funciona"));
-assert.ok(landingHtml.includes("Planos para cada etapa"));
+assert.ok(landingHtml.includes("Beta fundador &middot; 30 vagas"));
 assert.ok(landingHtml.includes("GPS do Sincron&aacute;rio"));
 assert.ok(landingHtml.includes("O que voc&ecirc; recebe"));
 assert.ok(landingHtml.includes("Exemplo real da plataforma"));
 assert.ok(landingHtml.includes("Perguntas frequentes"));
-assert.ok(landingHtml.includes("Jornada Guiada"));
-assert.ok(landingHtml.includes("Dia 24 de 90"));
-assert.ok(landingHtml.includes("DI&Aacute;RIO DE DIFICULDADES"));
+assert.ok(landingHtml.includes("Jornada de 30 dias"));
+assert.ok(landingHtml.includes("Dia 8 de 30"));
+assert.ok(landingHtml.includes("REGISTRO DE APRENDIZADO"));
 assert.ok(landingHtml.includes("Assinatura mensal"));
-assert.ok(landingHtml.includes("PREMIUM"));
-assert.ok(landingHtml.includes("MENTOR"));
+assert.ok(landingHtml.includes("COMPLETO"));
+assert.ok(landingHtml.includes("ESSENCIAL"));
 assert.ok(landingHtml.includes("R$</span>29,90"));
-assert.ok(landingHtml.includes("R$</span>97,00"));
+assert.ok(landingHtml.includes("R$</span>9,90"));
+assert.ok(landingHtml.includes("primeiros 30 assinantes"));
 assert.ok(landingHtml.includes("INICIAR A MINHA JORNADA"));
 assert.ok(!landingHtml.includes("A compra acontece fora da plataforma"));
 assert.ok(!landingHtml.includes("CHECKOUT EXTERNO"));
@@ -607,9 +608,9 @@ assert.ok(adminHtml.includes("Configura&ccedil;&otilde;es"));
 assert.ok(adminHtml.includes("Planos e CTAs"));
 assert.ok(adminHtml.includes("Checkout externo"));
 assert.ok(adminHtml.includes("Metodologia lunar"));
-assert.ok(adminHtml.includes("PREMIUM"));
+assert.ok(adminHtml.includes("COMPLETO"));
 assert.ok(adminHtml.includes("29,90"));
-assert.ok(adminHtml.includes("97,00"));
+assert.ok(adminHtml.includes("9,90"));
 assert.ok(adminHtml.includes("INICIAR A MINHA JORNADA"));
 assert.ok(adminHtml.includes('id="admin-settings-form"'));
 
@@ -627,9 +628,9 @@ const adminPlansHtml = adminPlansContext.__getHtml();
 assert.strictEqual(vm.runInContext("state.route", adminPlansContext), "admin-plans");
 assert.ok(adminPlansHtml.includes("Gerenciamento de planos"));
 assert.ok(adminPlansHtml.includes("Drive Mental"));
-assert.ok(adminPlansHtml.includes("Jornada Guiada"));
+assert.ok(adminPlansHtml.includes("Drive Mental Essencial"));
 assert.ok(adminPlansHtml.includes('value="29,90"'));
-assert.ok(adminPlansHtml.includes('value="97,00"'));
+assert.ok(adminPlansHtml.includes('value="9,90"'));
 assert.ok(adminPlansHtml.includes("data-admin-plan-form"));
 assert.ok(adminPlansHtml.includes("Salvar plano"));
 
@@ -1226,7 +1227,7 @@ premiumDashboardContext.setState({
   history: [dashboardFirstReading, cloneForTest(secondHistoryEntry)],
 });
 const premiumDashboardHtml = premiumDashboardContext.__getHtml();
-assert.ok(premiumDashboardHtml.includes("PREMIUM</span>"));
+assert.ok(premiumDashboardHtml.includes("COMPLETO</span>"));
 assert.ok(!premiumDashboardHtml.includes("Conta sincronizada"));
 assert.ok(premiumDashboardHtml.includes("2</strong><small>&Aacute;reas consultadas"));
 assert.ok(premiumDashboardHtml.includes('data-start-area-id="energy-spirituality"'));
@@ -1243,7 +1244,7 @@ mentorDashboardContext.setState({
   },
   reading,
 });
-assert.ok(mentorDashboardContext.__getHtml().includes("MENTOR</span>"));
+assert.ok(mentorDashboardContext.__getHtml().includes("COMPLETO</span>"));
 
 const summaryIndex = resultHtml.indexOf("Resumo do GPS de Hoje");
 const essentialIndex = resultHtml.indexOf("Sua resposta essencial");
@@ -1467,17 +1468,16 @@ essentialJourneyContext.localStorage.setItem("drive-astral-journey-progress", JS
 essentialJourneyContext.setState({ route: "journey", journeySelectedDay: 1 });
 const essentialJourneyHtml = essentialJourneyContext.__getHtml();
 assert.ok(essentialJourneyHtml.includes("Essencial"));
-assert.ok(essentialJourneyHtml.includes("0 de 3 liberados"));
-assert.ok(essentialJourneyHtml.includes("upgrade para 30"));
+assert.ok(essentialJourneyHtml.includes("0 de 30"));
 assert.ok(/data-journey-day="2"[\s\S]*?disabled/.test(essentialJourneyHtml));
-assert.ok(/data-journey-day="4"[\s\S]*?data-journey-lock="plan"[\s\S]*?disabled/.test(essentialJourneyHtml));
+assert.ok(/data-journey-day="4"[\s\S]*?data-journey-lock="progress"[\s\S]*?disabled/.test(essentialJourneyHtml));
 essentialJourneyContext.toggleJourneyDay(1);
 const essentialDayTwoHtml = essentialJourneyContext.__getHtml();
 assert.ok(/class="journey-day-button is-available[\s\S]*?data-journey-day="2"/.test(essentialDayTwoHtml));
 essentialJourneyContext.toggleJourneyDay(4);
 const essentialLockedState = vm.runInContext("state", essentialJourneyContext);
 const essentialLockedProgress = JSON.parse(essentialJourneyContext.localStorage.getItem("drive-astral-journey-progress"));
-assert.strictEqual(essentialLockedState.upgradeModalOpen, true);
+assert.strictEqual(essentialLockedState.upgradeModalOpen, false);
 assert.deepStrictEqual(essentialLockedProgress.completedDays, [1]);
 
 const directJourneyContext = createBrowserLikeContext("http://localhost:4173/app/jornada");
@@ -2038,6 +2038,21 @@ assert.ok(appSource.includes("Nenhuma coordenada foi recalculada"));
   assert.strictEqual(otherDeviceState.history.length, 1);
   assert.strictEqual(otherDeviceState.activeHistoryId, cloudEntry.readingId);
   assert.ok(otherDeviceState.notice.includes("j&aacute; possui uma leitura"));
+
+  const futureBirthContext = createBrowserLikeContext("http://localhost:4173/app/onboarding");
+  vm.runInContext("state.account.onboardingComplete = false; state.selectedAreaId = 'general'; state.firstReadingStatus = 'idle';", futureBirthContext);
+  await futureBirthContext.submitOnboarding("2099-01-01");
+  const futureBirthState = vm.runInContext("state", futureBirthContext);
+  assert.strictEqual(futureBirthState.history.length, 0);
+  assert.ok(futureBirthState.authNotice.includes("futuro"));
+
+  const progressContexts = createBrowserLikeContext();
+  seedConsultationBase(progressContexts, { planId: "premium", selectedAreaId: "general" });
+  vm.runInContext("state.activeHistoryId='reading-a';", progressContexts);
+  vm.runInContext("const progressA=ensureJourneyProgress();progressA.completedDays=[1];saveJourneyProgressLocally(progressA);", progressContexts);
+  vm.runInContext("state.activeHistoryId='reading-b'; state.selectedAreaId='purpose'; state.reading=calculateReading('1990-01-01','purpose'); ensureJourneyProgress();", progressContexts);
+  vm.runInContext("state.activeHistoryId='reading-a'; state.selectedAreaId='general'; state.reading=calculateReading('1990-01-01','general');", progressContexts);
+  assert.deepStrictEqual(vm.runInContext("loadJourneyProgress().completedDays", progressContexts), [1]);
 
   console.log("app-render tests passed");
 })().catch((error) => {
