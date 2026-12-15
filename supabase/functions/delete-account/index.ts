@@ -109,6 +109,32 @@ Deno.serve(async (request) => {
     );
   }
 
+  let requestBody: Record<string, unknown> | null = null;
+  try {
+    const parsedBody = await request.json();
+    if (parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)) {
+      requestBody = parsedBody as Record<string, unknown>;
+    }
+  } catch {
+    return jsonResponse(
+      { error: "confirmation_required" },
+      400,
+      requestId,
+      request.method,
+      "confirmation_required",
+    );
+  }
+
+  if (requestBody?.confirmation !== true) {
+    return jsonResponse(
+      { error: "confirmation_required" },
+      400,
+      requestId,
+      request.method,
+      "confirmation_required",
+    );
+  }
+
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
