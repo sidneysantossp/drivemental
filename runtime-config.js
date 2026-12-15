@@ -1,11 +1,11 @@
 (function configureDriveAstral(globalScope) {
   globalScope.DriveAstralRuntimeConfig = Object.freeze({
     environment: "production",
-    release: "2026.08.21-f7-rc1",
+    release: "2026.12.15-xvwb-rc1",
     authMode: "supabase",
     publicAppUrl: "https://drivemental.vercel.app",
-    supabaseUrl: "https://qgvlkpaociypyxduvsqm.supabase.co",
-    supabasePublishableKey: "sb_publishable_1Lh5PLaeNXnD_6DFGa6H6A_yhqO0Ocs",
+    supabaseUrl: "https://xvwbtxsryehozinshyfr.supabase.co",
+    supabasePublishableKey: "sb_publishable_-744VdsrQGgl9xpc8g0NMA_DUWn1M7l",
     billingMode: "external-checkout",
     paymentProvider: "hotmart",
     checkoutUrls: {},
