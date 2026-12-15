@@ -135,7 +135,7 @@ assert.ok(clientSource.includes("function authRedirectBase()"));
 assert.ok(clientSource.includes("emailRedirectTo: `${authRedirectBase()}/login`"));
 assert.ok(clientSource.includes("redirectTo: `${authRedirectBase()}/login?recovery=1`"));
 assert.ok(clientSource.includes("loadCurrentAccessPlans"));
-assert.ok(clientSource.includes("planId: activeAccess?.plan_id || \"free\""));
+assert.ok(clientSource.includes('planId: normalizeAccessPlanId(activeAccess?.plan_id || "free")'));
 assert.ok(clientSource.includes("resetPasswordForEmail"));
 assert.ok(clientSource.includes('functions.invoke("delete-account"'));
 assert.ok(!clientSource.includes('from("access_entitlements")'));
