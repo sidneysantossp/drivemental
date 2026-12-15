@@ -118,6 +118,8 @@ assert.ok(consultationGuardrailsMigration.includes("from public.user_access_plan
 assert.ok(consultationGuardrailsMigration.includes("before insert on public.readings"));
 
 assert.ok(deleteAccount.includes("auth.admin.deleteUser"));
+assert.ok(deleteAccount.includes("requestBody?.confirmation !== true"));
+assert.ok(deleteAccount.indexOf("requestBody?.confirmation !== true") < deleteAccount.indexOf("admin.auth.admin.deleteUser"));
 assert.ok(deleteAccount.includes("auth.getUser"));
 assert.ok(deleteAccount.includes("X-Request-ID"));
 assert.ok(deleteAccount.includes("request_id: requestId"));
