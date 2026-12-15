@@ -1808,7 +1808,13 @@ function historyEntryById(readingId) {
 }
 
 function normalizePlanId(value) {
-  return String(value || "").trim().toLowerCase();
+  const raw = String(value || "").trim();
+  const canonical = {
+    COMPLETE_30D: "premium",
+    ESSENTIAL_3D: "essential",
+    FREE_ACCESS: "free",
+  };
+  return canonical[raw.toUpperCase()] || raw.toLowerCase();
 }
 
 function paidPlanIds() {
@@ -4129,7 +4135,9 @@ function AdminDashboardScreen() {
 
 function AdminUsersScreen() {
   const users = Array.isArray(state.adminUsers) ? state.adminUsers : [];
-  const planOptions = adminPlanRows();
+  const planOptions = adminPlanRows().filter((plan) => (
+    ["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"].includes(String(plan.plan_id || "").toUpperCase())
+  ));
   const statusOptions = adminAccessStatusOptions();
   const rows = users.map((user) => {
     const access = adminAccessForUser(user.user_id);
@@ -4170,7 +4178,7 @@ function AdminUsersScreen() {
       <div>
         <span class="eyebrow">ACESSOS</span>
         <h2>Gerenciamento de usu&aacute;rios</h2>
-        <p>Esta tela lista os perfis cadastrados e prepara a libera&ccedil;&atilde;o manual de Premium ou Mentor ap&oacute;s pagamento externo.</p>
+        <p>Esta tela lista os perfis cadastrados e prepara a libera&ccedil;&atilde;o manual dos planos Essencial (3 dias) e Completo (30 dias) ap&oacute;s valida&ccedil;&atilde;o do pagamento externo.</p>
       </div>
       <button class="button-primary" data-route="admin-settings" type="button">Configurar checkout ${icon("arrow")}</button>
     </section>
