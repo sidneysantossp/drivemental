@@ -38,6 +38,7 @@ const clientSource = fs.readFileSync("supabase-client.js", "utf8");
 const deployScript = fs.readFileSync("scripts/deploy-supabase.ps1", "utf8");
 const runtimeExample = fs.readFileSync("runtime-config.example.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/ci.yml", "utf8");
+const appSource = fs.readFileSync("app.js", "utf8");
 
 assert.ok(migration.includes("references auth.users(id) on delete cascade"));
 assert.strictEqual(
@@ -145,6 +146,10 @@ assert.ok(clientSource.includes("listAdminUsers"));
 assert.ok(clientSource.includes("listAdminPlans"));
 assert.ok(clientSource.includes("saveAdminPlan"));
 assert.ok(clientSource.includes("assignAdminUserPlan"));
+assert.ok(clientSource.includes('client.rpc("admin_save_access_action"'));
+assert.ok(clientSource.includes('COMPLETE_30D: "premium"'));
+assert.ok(clientSource.includes('ESSENTIAL_3D: "essential"'));
+assert.ok(clientSource.includes('ACCESS_END_DATE_REQUIRED'));
 assert.ok(clientSource.includes("loadReadingById"));
 assert.ok(clientSource.includes("findFirstReading"));
 assert.ok(clientSource.includes("findReadingForCycle"));
@@ -173,5 +178,8 @@ assert.ok(workflow.includes("contents: read"));
 assert.ok(workflow.includes("npm test"));
 assert.ok(workflow.includes("xvwbtxsryehozinshyfr"));
 assert.ok(workflow.includes("2026.12.15-xvwb-rc1"));
+assert.ok(appSource.includes('COMPLETE_30D: "premium"'));
+assert.ok(appSource.includes('ESSENTIAL_3D: "essential"'));
+assert.ok(appSource.includes('["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"]'));
 
 console.log("supabase integration tests passed");
