@@ -1840,6 +1840,18 @@ function isActiveAccessPlan(access) {
   return Number.isNaN(expiresAt) || expiresAt > Date.now();
 }
 
+function hasFullAreaAccess() {
+  if (isAdminProfile()) {
+    return true;
+  }
+  const account = state.account || {};
+  if (account.accessMode === "local-demo") {
+    return true;
+  }
+  return ["premium", "mentor", "monthly", "guided", "drive", "drive-astral", "jornada-guiada"]
+    .includes(currentPlanId());
+}
+
 function hasPremiumAccess() {
   if (isAdminProfile()) {
     return true;
@@ -1928,11 +1940,14 @@ function freeConsultationUsed() {
 }
 
 function canStartConsultationForArea(areaId) {
-  if (hasPremiumAccess()) {
+  if (hasFullAreaAccess()) {
     return true;
   }
   const normalizedAreaId = normalizeAreaId(areaId);
   const allowedAreaId = freeAllowedConsultationAreaId();
+  if (currentPlanId() === "essential") {
+    return Boolean(allowedAreaId) && normalizedAreaId === allowedAreaId;
+  }
   if (allowedAreaId) {
     return normalizedAreaId === allowedAreaId;
   }
@@ -5052,7 +5067,7 @@ function newConsultationContext() {
     areaStates,
     selectedState,
     isAdmin: isAdminProfile(),
-    isFullPlan: hasPremiumAccess(),
+    isFullPlan: hasFullAreaAccess(),
     processing: state.consultationStatus === "processing",
   };
 }
@@ -8002,7 +8017,7 @@ function bindEvents() {
     element.addEventListener("click", (event) => {
       event.preventDefault();
       const areaId = normalizeAreaId(element.dataset.startAreaId);
-      if (!canStartConsultationForArea(areaId) && !hasPremiumAccess()) {
+      if (!canStartConsultationForArea(areaId) && !hasFullAreaAccess()) {
         setState({ upgradeModalOpen: true, upgradeAreaId: areaId });
         return;
       }
