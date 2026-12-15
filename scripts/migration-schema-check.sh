@@ -24,7 +24,8 @@ for critical in \
   202606240002_admin_foundation.sql \
   202606240003_admin_users_plans.sql \
   202607160001_first_reading_flow.sql \
-  202607170001_consultation_guardrails.sql; do
+  202607170001_consultation_guardrails.sql \
+  202612150001_align_complete_30d_reading_access.sql; do
   [[ -f "$MIGRATIONS/$critical" ]] || fail "critical_migration_missing:$critical"
 done
 
