@@ -25,6 +25,10 @@ const firstReadingMigration = fs.readFileSync(
   "supabase/migrations/202607160001_first_reading_flow.sql",
   "utf8",
 );
+const canonicalPlanAccessMigration = fs.readFileSync(
+  "supabase/migrations/202612150001_align_complete_30d_reading_access.sql",
+  "utf8",
+);
 const consultationGuardrailsMigration = fs.readFileSync(
   "supabase/migrations/202607170001_consultation_guardrails.sql",
   "utf8",
@@ -117,6 +121,9 @@ assert.ok(consultationGuardrailsMigration.includes("from public.profiles"));
 assert.ok(consultationGuardrailsMigration.includes("from public.admin_roles"));
 assert.ok(consultationGuardrailsMigration.includes("from public.user_access_plans"));
 assert.ok(consultationGuardrailsMigration.includes("before insert on public.readings"));
+assert.ok(canonicalPlanAccessMigration.includes("'COMPLETE_30D'"));
+assert.ok(canonicalPlanAccessMigration.includes("can_insert_reading"));
+assert.ok(canonicalPlanAccessMigration.includes("ESSENTIAL_3D deliberately remains limited"));
 
 assert.ok(deleteAccount.includes("auth.admin.deleteUser"));
 assert.ok(deleteAccount.includes("requestBody?.confirmation !== true"));
@@ -185,5 +192,8 @@ assert.ok(workflow.includes("2026.12.15-xvwb-rc1"));
 assert.ok(appSource.includes('COMPLETE_30D: "premium"'));
 assert.ok(appSource.includes('ESSENTIAL_3D: "essential"'));
 assert.ok(appSource.includes('["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"]'));
+assert.ok(appSource.includes("function hasFullAreaAccess()"));
+assert.ok(appSource.includes('currentPlanId() === "essential"'));
+assert.ok(appSource.includes("isFullPlan: hasFullAreaAccess()"));
 
 console.log("supabase integration tests passed");
