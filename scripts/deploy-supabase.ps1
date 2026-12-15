@@ -42,6 +42,10 @@ Write-Host "Deploying Drive Mental Supabase project: $ProjectRef"
 Write-Host "Secrets are read from environment variables and are not stored in the repo."
 
 if ($ApplyDatabaseMigrations) {
+  if ($ProjectRef -eq "xvwbtxsryehozinshyfr") {
+    throw "Database migrations are locked for the Drive Mental target until a schema baseline is reconciled and approved."
+  }
+
   if (-not $DbPassword) {
     throw "SUPABASE_DB_PASSWORD is required when -ApplyDatabaseMigrations is specified."
   }
