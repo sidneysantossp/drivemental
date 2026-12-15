@@ -28,7 +28,7 @@ for critical in \
   [[ -f "$MIGRATIONS/$critical" ]] || fail "critical_migration_missing:$critical"
 done
 
-node -e "JSON.parse(require('fs').readFileSync('$ROOT/vercel.json','utf8'))" || fail vercel_json_invalid
+node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$ROOT/vercel.json" || fail vercel_json_invalid
 grep -q 'verify_jwt = false' "$ROOT/supabase/config.toml" || fail edge_verify_jwt_policy_missing
 grep -q 'environment: \"production\"' "$ROOT/runtime-config.js" || fail runtime_environment_not_production
 grep -q 'authMode: \"supabase\"' "$ROOT/runtime-config.js" || fail runtime_auth_mode_mismatch
