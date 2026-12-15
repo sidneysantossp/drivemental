@@ -120,6 +120,9 @@ assert.ok(consultationGuardrailsMigration.includes("before insert on public.read
 
 assert.ok(deleteAccount.includes("auth.admin.deleteUser"));
 assert.ok(deleteAccount.includes("requestBody?.confirmation !== true"));
+assert.ok(deleteAccount.includes('.eq("role", "owner")'));
+assert.ok(deleteAccount.includes("owner_account_delete_blocked"));
+assert.ok(deleteAccount.indexOf("owner_account_delete_blocked") < deleteAccount.indexOf("admin.auth.admin.deleteUser"));
 assert.ok(deleteAccount.indexOf("requestBody?.confirmation !== true") < deleteAccount.indexOf("admin.auth.admin.deleteUser"));
 assert.ok(deleteAccount.includes("auth.getUser"));
 assert.ok(deleteAccount.includes("X-Request-ID"));
