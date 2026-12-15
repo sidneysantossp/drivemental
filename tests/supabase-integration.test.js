@@ -166,6 +166,7 @@ assert.ok(deployScript.includes('ProjectRef = "xvwbtxsryehozinshyfr"'));
 assert.ok(deployScript.includes("[switch]$ApplyDatabaseMigrations"));
 assert.ok(deployScript.includes("if ($ApplyDatabaseMigrations)"));
 assert.ok(deployScript.includes("Database migrations NOT applied"));
+assert.ok(deployScript.includes("Database migrations are locked for the Drive Mental target"));
 assert.ok(supabaseConfig.includes('project_id = "xvwbtxsryehozinshyfr"'));
 assert.ok(deployScript.includes("--db-url"));
 assert.ok(runtimeExample.includes('authMode: "supabase"'));
