@@ -41,8 +41,7 @@ escritas para criar um banco novo e podem conflitar com objetos/constraints exis
 
 O script `scripts/deploy-supabase.ps1` não executa `db push` por padrão. Ele só
 aplica migrations quando `-ApplyDatabaseMigrations` é informado explicitamente.
-Esse opt-in não substitui o baseline: não use até que o schema real do destino seja
-comparado, versionado e a tabela de migrations reconciliada.
+Esse opt-in não substitui o baseline. Para o project ref `xvwbtxsryehozinshyfr`, o script bloqueia explicitamente o deploy de banco mesmo quando a opção é passada, até que o schema real seja comparado, versionado e a tabela de migrations reconciliada.
 
 Deploy somente da Edge Function:
 
