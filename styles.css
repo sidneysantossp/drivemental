@@ -14796,3 +14796,12 @@ html {
     justify-content: center;
   }
 }
+
+.plan-checkout-note {
+  display: block;
+  margin-top: 0.65rem;
+  color: var(--text-muted, #9aa6a0);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
