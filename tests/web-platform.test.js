@@ -93,7 +93,7 @@ assert.ok(cloudflareHeaders.includes("Content-Security-Policy"));
 assert.ok(cloudflareHeaders.includes("Strict-Transport-Security"));
 assert.ok(cloudflareHeaders.includes("Cache-Control: no-cache, no-store, must-revalidate"));
 assert.ok(cloudflareHeaders.includes("connect-src 'self' https://*.supabase.co wss://*.supabase.co"));
-assert.ok(cloudflareRedirects.includes("/* /index.html 200"));
+assert.strictEqual(cloudflareRedirects.trim(), ""); // Pages applies SPA fallback automatically when no 404.html exists.
 assert.ok(staticBuildScript.includes('" _headers"') || staticBuildScript.includes('"_headers"'));
 assert.ok(staticBuildScript.includes('" _redirects"') || staticBuildScript.includes('"_redirects"'));
 
