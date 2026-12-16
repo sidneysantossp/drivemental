@@ -13,7 +13,7 @@ O Drive Mental é uma aplicação estática/PWA compilada por `npm run build` pa
 
 ## Configuração Pages
 
-- Build command: `npm run build`
+- Build command: `npm test && npm run build` (the six repository test suites must pass before publishing the preview).
 - Build output: `dist`
 - Root directory: raiz do repositório
 - Provider: GitHub
