@@ -1,4 +1,4 @@
-const CACHE_VERSION = "drive-mental-web-v47";
+const CACHE_VERSION = "drive-mental-web-v48";
 const APP_SHELL = [
   "/",
   "/index.html",

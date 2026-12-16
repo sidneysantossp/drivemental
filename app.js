@@ -870,6 +870,9 @@ const defaultState = {
   adminPlans: [],
   adminPlansLoaded: false,
   adminPlansLoading: false,
+  publicPlans: [],
+  publicPlansLoaded: false,
+  publicPlansLoading: false,
   adminSaving: false,
   upgradeModalOpen: false,
   upgradeAreaId: "",
@@ -3121,17 +3124,67 @@ function PublicHeader() {
   `;
 }
 
-function CommercialPlanAction(planId) {
-  const config = runtimeConfig();
-  const checkoutUrl = config.checkoutUrls && config.checkoutUrls[planId];
-  if (
-    config.billingMode === "external-checkout"
-    && typeof checkoutUrl === "string"
-    && /^https:\/\//.test(checkoutUrl)
-  ) {
-    return `<a class="button-primary button-large" href="${escapeHtml(checkoutUrl)}" target="_blank" rel="noopener">INICIAR A MINHA JORNADA ${icon("arrow")}</a>`;
+function publicPlanByCode(planCode) {
+  const expected = String(planCode || "").trim().toUpperCase();
+  return (state.publicPlans || []).find((plan) => (
+    String(plan.code || plan.plan_id || "").trim().toUpperCase() === expected
+  )) || null;
+}
+
+function planPriceLabel(plan) {
+  if (plan && typeof plan.price_label === "string" && plan.price_label.trim()) {
+    return plan.price_label.trim();
   }
-  return '<button class="button-primary button-large" type="button" disabled>INICIAR A MINHA JORNADA</button>';
+  const cents = Number(plan && plan.price_cents);
+  return Number.isFinite(cents)
+    ? (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "—";
+}
+
+function planFeaturesMarkup(plan, fallbackFeatures = []) {
+  const features = Array.isArray(plan && plan.features) && plan.features.length
+    ? plan.features
+    : fallbackFeatures;
+  return features.map((feature) => (
+    `<li>${icon("check")} ${escapeHtml(String(feature))}</li>`
+  )).join("");
+}
+
+function CommercialPlanCard(planCode, fallback, variant = "") {
+  const plan = publicPlanByCode(planCode) || fallback;
+  const title = plan.public_name || plan.display_name || fallback.display_name;
+  const badge = plan.badge || fallback.badge;
+  const description = plan.description || fallback.description;
+  const billing = String(plan.billing_label || fallback.billing_label || "");
+  const billingLabel = billing.toLowerCase().includes("mens")
+    ? "Cobran&ccedil;a mensal"
+    : "Compra &uacute;nica";
+  return `
+    <article class="plan-card ${escapeHtml(variant)}">
+      <span class="plan-badge">${escapeHtml(badge)}</span>
+      <span class="plan-label">${billingLabel}</span>
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(description)}</p>
+      <ul>${planFeaturesMarkup(plan, fallback.features)}</ul>
+      <div class="plan-price"><span>R$</span>${escapeHtml(planPriceLabel(plan))}</div>
+      ${CommercialPlanAction(planCode)}
+    </article>
+  `;
+}
+
+function CommercialPlanAction(planCode) {
+  const plan = publicPlanByCode(planCode);
+  const checkoutUrl = String(plan && plan.checkout_url || "").trim();
+  const checkoutEnabled = Boolean(
+    plan
+    && plan.purchasable === true
+    && plan.checkout_active === true
+    && /^https:\/\//i.test(checkoutUrl)
+  );
+  if (checkoutEnabled) {
+    return `<a class="button-primary button-large" href="${escapeHtml(checkoutUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(plan.cta_text || "INICIAR A MINHA JORNADA")} ${icon("arrow")}</a>`;
+  }
+  return '<button class="button-primary button-large" type="button" disabled aria-disabled="true">COMPRA EM CONFIGURA&Ccedil;&Atilde;O</button>';
 }
 
 function upgradeCheckoutUrl() {
@@ -3199,7 +3252,9 @@ function LandingScreen() {
   ];
   const trustCards = [
     ["compass", "Sem previs&otilde;es absolutas", "A plataforma n&atilde;o promete acontecimentos futuros nem resultados garantidos."],
-    ["device", "Dados sob seu controle", "Nesta fase, seus registros ficam no navegador e podem ser exportados por backup."],
+    ["device", "Dados sob seu controle", isSupabaseMode()
+      ? "Seus registros ficam vinculados &agrave; sua conta e sincronizados com a plataforma."
+      : "Nesta pr&eacute;via local, seus registros ficam no navegador e podem ser exportados por backup."],
     ["book", "Metodologia transparente", "A leitura separa c&aacute;lculo, interpreta&ccedil;&atilde;o simb&oacute;lica e limites de uso."],
     ["heart", "Uso consciente", "O conte&uacute;do apoia reflex&atilde;o e n&atilde;o substitui orienta&ccedil;&atilde;o profissional."],
   ];
@@ -3441,36 +3496,22 @@ function LandingScreen() {
               </ul>
               <button class="button-ghost button-large" data-route="signup" type="button">Fazer consulta gr&aacute;tis</button>
             </article>
-            <article class="plan-card is-featured">
-              <span class="plan-badge">PREMIUM</span>
-              <span class="plan-label">Assinatura mensal</span>
-              <h3>Drive Mental</h3>
-              <p>Acompanhe diferentes &aacute;reas da vida e mantenha suas prioridades vis&iacute;veis ao longo do tempo.</p>
-              <ul>
-                <li>${icon("check")} Novas consultas mensais</li>
-                <li>${icon("check")} Outras &aacute;reas da vida</li>
-                <li>${icon("check")} Hist&oacute;rico e snapshots</li>
-                <li>${icon("check")} Linha do Tempo C&oacute;smica</li>
-                <li>${icon("check")} Protocolos e registros pessoais</li>
-              </ul>
-              <div class="plan-price"><span>R$</span>29,90</div>
-              ${CommercialPlanAction("monthly")}
-            </article>
-            <article class="plan-card is-guided">
-              <span class="plan-badge">MENTOR</span>
-              <span class="plan-label">Acompanhamento premium</span>
-              <h3>Jornada Guiada</h3>
-              <p>Transforme clareza em um plano acompanhado de 90 dias, com extens&atilde;o at&eacute; 180.</p>
-              <ul>
-                <li>${icon("check")} Plano baseado nas consultas</li>
-                <li>${icon("check")} Dashboard de evolu&ccedil;&atilde;o e performance</li>
-                <li>${icon("check")} Check-ins e di&aacute;rio de dificuldades</li>
-                <li>${icon("check")} A&ccedil;&otilde;es pr&aacute;ticas adaptadas</li>
-                <li>${icon("check")} Metas, marcos e alertas da jornada</li>
-              </ul>
-              <div class="plan-price"><span>R$</span>97,00</div>
-              ${CommercialPlanAction("guided")}
-            </article>
+            ${CommercialPlanCard("ESSENTIAL_3D", {
+              display_name: "Jornada Essencial",
+              badge: "ESSENCIAL",
+              billing_label: "compra unica",
+              price_label: "9,90",
+              description: "Uma área, leitura adquirida e jornada progressiva de 3 dias.",
+              features: ["Uma área", "PDF da leitura", "Jornada de 3 dias", "Histórico adquirido"],
+            })}
+            ${CommercialPlanCard("COMPLETE_30D", {
+              display_name: "Jornada Completa",
+              badge: "COMPLETA",
+              billing_label: "mensal",
+              price_label: "49,90",
+              description: "Sete áreas, histórico, PDFs e jornada progressiva completa de 30 dias.",
+              features: ["Sete áreas", "Jornada de 30 dias", "Histórico e snapshots", "Relatório do Ciclo Energético"],
+            }, "is-featured")}
           </div>
         </section>
 
@@ -4247,6 +4288,7 @@ function AdminPlansScreen() {
           <label class="admin-field"><span>Cobran&ccedil;a</span><input name="billingLabel" value="${escapeHtml(plan.billing_label || "")}" /></label>
           <label class="admin-field"><span>Texto do bot&atilde;o</span><input name="ctaText" value="${escapeHtml(plan.cta_text || "INICIAR A MINHA JORNADA")}" /></label>
           <label class="admin-field"><span>URL do checkout externo</span><input name="checkoutUrl" type="url" value="${escapeHtml(plan.checkout_url || "")}" placeholder="https://..." /></label>
+          <label class="admin-check"><input name="checkoutActive" type="checkbox" ${plan.checkout_active === true ? "checked" : ""} /> <span>Ativar compra deste plano (somente ap&oacute;s testar o checkout)</span></label>
           <label class="admin-field"><span>Descri&ccedil;&atilde;o</span><textarea name="description" rows="3">${escapeHtml(plan.description || "")}</textarea></label>
           <label class="admin-field"><span>Benef&iacute;cios, um por linha</span><textarea name="features" rows="4">${escapeHtml(adminPlanFeaturesText(plan))}</textarea></label>
           <button class="button-primary" type="submit" ${state.adminSaving ? "disabled" : ""}>Salvar plano ${icon("arrow")}</button>
@@ -7138,6 +7180,30 @@ function requestAdminUsers() {
   });
 }
 
+function requestPublicLaunchConfig() {
+  if (!isSupabaseMode() || state.publicPlansLoading || state.publicPlansLoaded) {
+    return;
+  }
+  const service = supabaseService();
+  if (!service || typeof service.getPublicLaunchConfig !== "function") {
+    return;
+  }
+  setState({ publicPlansLoading: true });
+  service.getPublicLaunchConfig().then((config) => {
+    const plans = Array.isArray(config && config.plans) ? config.plans : [];
+    setState({
+      publicPlans: plans,
+      publicPlansLoaded: true,
+      publicPlansLoading: false,
+    });
+  }).catch(() => {
+    setState({
+      publicPlansLoading: false,
+      publicPlansLoaded: true,
+    });
+  });
+}
+
 function requestAdminPlans() {
   if (state.adminPlansLoading || state.adminPlansLoaded) {
     return;
@@ -7215,6 +7281,7 @@ function adminPlanFromForm(formData) {
     description: String(formData.get("description") || "").trim(),
     cta_text: String(formData.get("ctaText") || "").trim(),
     checkout_url: String(formData.get("checkoutUrl") || "").trim(),
+    checkout_active: formData.get("checkoutActive") === "on",
     is_visible: formData.get("isVisible") === "on",
     sort_order: Number(formData.get("sortOrder")) || 0,
     features,
@@ -8525,6 +8592,7 @@ if (window.addEventListener) {
 }
 
 render();
+requestPublicLaunchConfig();
 
 async function initializeSupabaseSession() {
   configureLifecycleDiagnostics();
