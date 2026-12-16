@@ -26,7 +26,7 @@ A plataforma é uma PWA estática. O comando `npm run build` gera `dist`. O brow
 - Domínio de preview: `drivemental.pages.dev` e URL de deployment gerada pela Cloudflare
 - Environment secrets: nenhum necessário para o frontend.
 
-O projeto foi criado sem alterar DNS, domínio customizado, Vercel ou Supabase.
+O projeto Cloudflare Pages foi criado com ID `c885e713-fddc-41eb-83d6-37b70cd43b65`. O filtro de preview está configurado para a branch `migration/cloudflare-pages`; deploys da branch `main` permanecem desativados. O projeto foi criado sem alterar DNS, domínio customizado, Vercel ou Supabase.
 
 ## Recursos Cloudflare
 
