@@ -7,7 +7,7 @@ const STORAGE_SCHEMA_VERSION = 2;
 const BACKUP_FORMAT_VERSION = "drive-astral-backup-v2";
 const LEGACY_BACKUP_FORMAT_VERSION = "drive-astral-backup-v1";
 const WEB_PLATFORM_VERSION = "web-platform-v1";
-const PRIVACY_POLICY_VERSION = "2026-06-13";
+const PRIVACY_POLICY_VERSION = "2026-12-16";
 const TERMS_VERSION = "2026-06-13";
 const ADMIN_SETTING_KEYS = Object.freeze({
   general: "platform.general",
@@ -25,10 +25,10 @@ const ADMIN_DEFAULT_SETTINGS = Object.freeze({
     globalNotice: "",
   },
   plans: {
-    premiumBadge: "PREMIUM",
-    premiumPrice: "29,90",
-    mentorBadge: "MENTOR",
-    mentorPrice: "97,00",
+    premiumBadge: "COMPLETA",
+    premiumPrice: "49,90",
+    mentorBadge: "ESSENCIAL",
+    mentorPrice: "9,90",
     ctaText: "INICIAR A MINHA JORNADA",
     premiumVisible: true,
     mentorVisible: true,
@@ -3151,7 +3151,11 @@ function planFeaturesMarkup(plan, fallbackFeatures = []) {
 }
 
 function CommercialPlanCard(planCode, fallback, variant = "") {
-  const plan = publicPlanByCode(planCode) || fallback;
+  const publishedPlan = publicPlanByCode(planCode);
+  if (state.publicPlansLoaded && !publishedPlan) {
+    return "";
+  }
+  const plan = publishedPlan || fallback;
   const title = plan.public_name || plan.display_name || fallback.display_name;
   const badge = plan.badge || fallback.badge;
   const description = plan.description || fallback.description;
@@ -3172,31 +3176,43 @@ function CommercialPlanCard(planCode, fallback, variant = "") {
   `;
 }
 
-function CommercialPlanAction(planCode) {
-  const plan = publicPlanByCode(planCode);
+function planCheckoutIsEnabled(plan) {
   const checkoutUrl = String(plan && plan.checkout_url || "").trim();
-  const checkoutEnabled = Boolean(
+  return Boolean(
     plan
+    && plan.active === true
+    && plan.visible === true
+    && plan.is_visible === true
     && plan.purchasable === true
     && plan.checkout_active === true
     && /^https:\/\//i.test(checkoutUrl)
   );
-  if (checkoutEnabled) {
-    return `<a class="button-primary button-large" href="${escapeHtml(checkoutUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(plan.cta_text || "INICIAR A MINHA JORNADA")} ${icon("arrow")}</a>`;
+}
+
+function CommercialPlanAction(planCode) {
+  const plan = publicPlanByCode(planCode);
+  const checkoutUrl = String(plan && plan.checkout_url || "").trim();
+  if (!isSupabaseMode() || !state.authenticated || !state.account || !state.account.email) {
+    return `<button class="button-primary button-large" type="button" data-route="signup">CRIAR CONTA PARA CONTINUAR ${icon("arrow")}</button>`;
+  }
+  if (planCheckoutIsEnabled(plan)) {
+    return `
+      <a class="button-primary button-large" href="${escapeHtml(checkoutUrl)}" rel="noopener noreferrer">${escapeHtml(plan.cta_text || "INICIAR A MINHA JORNADA")} ${icon("arrow")}</a>
+      <small class="plan-checkout-note">No checkout, use este mesmo e-mail: ${escapeHtml(state.account.email)}</small>
+    `;
   }
   return '<button class="button-primary button-large" type="button" disabled aria-disabled="true">COMPRA EM CONFIGURA&Ccedil;&Atilde;O</button>';
 }
 
-function upgradeCheckoutUrl() {
-  const urls = runtimeConfig().checkoutUrls || {};
-  return urls.premium || urls.monthly || urls.drive || urls.mentor || urls.guided || "";
-}
-
 function UpgradeCta(className = "button-primary button-large") {
-  const checkoutUrl = upgradeCheckoutUrl();
+  const plan = publicPlanByCode("COMPLETE_30D");
+  const checkoutUrl = String(plan && plan.checkout_url || "").trim();
   const label = `QUERO INICIAR MINHA JORNADA ${icon("arrow")}`;
-  if (typeof checkoutUrl === "string" && /^https:\/\//.test(checkoutUrl)) {
-    return `<a class="${className}" href="${escapeHtml(checkoutUrl)}" target="_blank" rel="noopener">${label}</a>`;
+  if (!isSupabaseMode() || !state.authenticated || !state.account || !state.account.email) {
+    return `<a class="${className}" href="/login">${label}</a>`;
+  }
+  if (planCheckoutIsEnabled(plan)) {
+    return `<a class="${className}" href="${escapeHtml(checkoutUrl)}" rel="noopener noreferrer">${label}</a><small class="plan-checkout-note">Use no checkout o e-mail ${escapeHtml(state.account.email)}.</small>`;
   }
   return `<a class="${className}" href="/?qa=plans#premium">${label}</a>`;
 }
@@ -3242,7 +3258,7 @@ function LandingScreen() {
     ["chart", "Linha do Tempo", "Registre acontecimentos para reconhecer mudan&ccedil;as, escolhas e aprendizados.", "Dispon&iacute;vel"],
     ["history", "Hist&oacute;rico Pessoal", "Relembre leituras e perceba como sua jornada evolui ao longo do tempo.", "Dispon&iacute;vel"],
     ["home", "Painel da Jornada", "Encontre prioridades, registros e pr&oacute;ximos passos em um &uacute;nico lugar.", "Dispon&iacute;vel"],
-    ["calendar", "Acompanhamento Guiado", "Uma jornada premium de 90 dias, extens&iacute;vel a 180, adaptada aos resultados e relatos do usu&aacute;rio.", "Plano Premium"],
+    ["calendar", "Jornada Completa", "Uma jornada progressiva de 30 dias, com hist&oacute;rico, consultas e recursos para acompanhar sua evolu&ccedil;&atilde;o.", "Plano Completo"],
   ];
   const benefits = [
     ["heart", "Clareza emocional", "Organize o que est&aacute; percebendo e reconhe&ccedil;a temas que merecem mais aten&ccedil;&atilde;o."],
@@ -3265,9 +3281,9 @@ function LandingScreen() {
     ["O Drive Mental substitui terapia ou aconselhamento profissional?", "N&atilde;o. O conte&uacute;do n&atilde;o substitui acompanhamento m&eacute;dico, psicol&oacute;gico, jur&iacute;dico, financeiro ou qualquer orienta&ccedil;&atilde;o profissional especializada."],
     ["Quais dados preciso informar?", "Para preparar o mapa inicial, a plataforma utiliza seu nome, data de nascimento e a &aacute;rea em que deseja contextualizar a leitura. A p&aacute;gina de privacidade explica como esses dados s&atilde;o armazenados nesta fase."],
     ["Posso come&ccedil;ar gratuitamente?", "Sim. Voc&ecirc; poder&aacute; fazer uma consulta inicial gratuita para conhecer seu mapa e entender como a plataforma organiza a leitura."],
-    ["Qual &eacute; a diferen&ccedil;a entre a assinatura e o acompanhamento premium?", "A assinatura mensal amplia o acesso a consultas em outras &aacute;reas da vida, hist&oacute;rico e recursos recorrentes. O acompanhamento premium acrescenta uma jornada guiada de 90 dias, renov&aacute;vel at&eacute; 180, com metas, check-ins, di&aacute;rio de dificuldades, a&ccedil;&otilde;es adaptadas e painel de evolu&ccedil;&atilde;o."],
-    ["Como o acompanhamento se adapta ao meu momento?", "A jornada parte dos resultados das suas consultas e dos check-ins registrados por voc&ecirc;. Dificuldades, percep&ccedil;&otilde;es e avan&ccedil;os alimentam a organiza&ccedil;&atilde;o das pr&oacute;ximas a&ccedil;&otilde;es e alertas do plano."],
-    ["O acompanhamento premium substitui um profissional?", "N&atilde;o. Mesmo no plano guiado, o Drive Mental continua sendo uma ferramenta de autoconhecimento e organiza&ccedil;&atilde;o pessoal. Ele n&atilde;o substitui acompanhamento m&eacute;dico, psicol&oacute;gico, financeiro ou profissional especializado."],
+    ["Qual &eacute; a diferen&ccedil;a entre a Jornada Essencial e a Jornada Completa?", "A Jornada Essencial oferece uma leitura em uma &aacute;rea e uma experi&ecirc;ncia de 3 dias. A Jornada Completa amplia o acesso para sete &aacute;reas e uma jornada de 30 dias, com hist&oacute;rico, PDFs e recursos de acompanhamento."],
+    ["Como a Jornada Completa acompanha meu progresso?", "A Jornada Completa organiza consultas, hist&oacute;rico, PDFs e progresso ao longo de 30 dias. Voc&ecirc; registra suas pr&aacute;ticas e observa a evolu&ccedil;&atilde;o das &aacute;reas escolhidas."],
+    ["A Jornada Completa substitui um profissional?", "N&atilde;o. O Drive Mental continua sendo uma ferramenta de autoconhecimento e organiza&ccedil;&atilde;o pessoal. Ele n&atilde;o substitui acompanhamento m&eacute;dico, psicol&oacute;gico, financeiro ou profissional especializado."],
   ];
 
   return `
@@ -3320,7 +3336,7 @@ function LandingScreen() {
           <div><strong>260</strong><span>Kins no ciclo</span></div>
           <div><strong>13</strong><span>Luas para navegar o ano</span></div>
           <div><strong>7</strong><span>&Aacute;reas de aplica&ccedil;&atilde;o</span></div>
-          <div><strong>90</strong><span>Dias de acompanhamento premium</span></div>
+          <div><strong>30</strong><span>Dias de jornada completa</span></div>
         </section>
 
         <section id="produto" class="sales-section product-intro-section">
@@ -3416,23 +3432,23 @@ function LandingScreen() {
           </div>
           <div class="guided-program-showcase">
             <div class="guided-program-copy">
-              <span class="eyebrow">04 &middot; ACOMPANHAMENTO GUIADO PREMIUM</span>
-              <h3>Um plano de 90 dias para transformar inten&ccedil;&atilde;o em const&acirc;ncia.</h3>
+              <span class="eyebrow">04 &middot; JORNADA COMPLETA</span>
+              <h3>Uma jornada de 30 dias para transformar inten&ccedil;&atilde;o em const&acirc;ncia.</h3>
               <p>Seus check-ins e aprendizados ajudam a ajustar prioridades e pequenas a&ccedil;&otilde;es ao longo da jornada.</p>
               <div class="guided-duration">
-                <strong>90 dias</strong>
-                <span>Jornada inicial estruturada</span>
+                <strong>3 dias</strong>
+                <span>Jornada Essencial</span>
                 <i></i>
-                <strong>180 dias</strong>
-                <span>Continuidade opcional</span>
+                <strong>30 dias</strong>
+                <span>Jornada Completa</span>
               </div>
             </div>
-            <div class="guided-dashboard-preview" aria-label="Exemplo do dashboard de acompanhamento guiado">
+            <div class="guided-dashboard-preview" aria-label="Exemplo do dashboard da Jornada Completa">
               <header>
-                <div><small>JORNADA GUIADA</small><strong>Dia 24 de 90</strong></div>
-                <span>27% conclu&iacute;do</span>
+                <div><small>JORNADA COMPLETA</small><strong>Dia 24 de 30</strong></div>
+                <span>80% conclu&iacute;do</span>
               </header>
-              <div class="guided-progress"><span style="width: 27%"></span></div>
+              <div class="guided-progress"><span style="width: 80%"></span></div>
               <div class="guided-preview-grid">
                 <article><small>FOCO ATUAL</small><strong>Organizar limites e prioridades</strong><span>${icon("target")} Semana 4</span></article>
                 <article><small>EVOLU&Ccedil;&Atilde;O</small><strong>8 check-ins</strong><span>${icon("chart")} Consist&ecirc;ncia em alta</span></article>
@@ -3999,26 +4015,26 @@ function adminFallbackPlans(settings = mergedAdminSettings()) {
       features: ["Primeira consulta", "Mapa essencial", "Historico local"],
     },
     {
-      plan_id: "premium",
-      display_name: "Drive Mental",
+      plan_id: "COMPLETE_30D",
+      display_name: "Jornada Completa",
       badge: settings.plans.premiumBadge,
       price_label: settings.plans.premiumPrice,
       billing_label: "mensal",
-      description: "Consultas recorrentes, historico e recursos premium da plataforma.",
+      description: "Sete areas, historico, PDFs e jornada progressiva completa de 30 dias.",
       cta_text: settings.plans.ctaText,
       is_visible: settings.plans.premiumVisible,
-      features: ["Novas consultas mensais", "Historico e snapshots", "Protocolos pessoais"],
+      features: ["Sete areas", "Jornada de 30 dias", "Historico e snapshots", "Relatorio do Ciclo Energetico"],
     },
     {
-      plan_id: "mentor",
-      display_name: "Jornada Guiada",
+      plan_id: "ESSENTIAL_3D",
+      display_name: "Jornada Essencial",
       badge: settings.plans.mentorBadge,
       price_label: settings.plans.mentorPrice,
-      billing_label: "acompanhamento",
-      description: "Plano acompanhado para transformar consultas em plano de acao.",
+      billing_label: "compra unica",
+      description: "Uma area, leitura adquirida e jornada progressiva de 3 dias.",
       cta_text: settings.plans.ctaText,
       is_visible: settings.plans.mentorVisible,
-      features: ["Dashboard de evolucao", "Check-ins", "Metas e alertas da jornada"],
+      features: ["Uma area", "PDF da leitura", "Jornada de 3 dias", "Historico adquirido"],
     },
   ];
 }
@@ -4322,22 +4338,23 @@ function AdminSettingsScreen() {
         ${GoldenCard(`
           <h2 class="settings-title">Planos e CTAs</h2>
           <div class="admin-two-columns">
-            <label class="admin-field"><span>Badge Premium</span><input name="premiumBadge" value="${escapeHtml(settings.plans.premiumBadge)}" /></label>
-            <label class="admin-field"><span>Valor Premium</span><input name="premiumPrice" value="${escapeHtml(settings.plans.premiumPrice)}" /></label>
-            <label class="admin-field"><span>Badge Mentor</span><input name="mentorBadge" value="${escapeHtml(settings.plans.mentorBadge)}" /></label>
-            <label class="admin-field"><span>Valor Mentor</span><input name="mentorPrice" value="${escapeHtml(settings.plans.mentorPrice)}" /></label>
+            <label class="admin-field"><span>Badge Jornada Completa</span><input name="premiumBadge" value="${escapeHtml(settings.plans.premiumBadge)}" /></label>
+            <label class="admin-field"><span>Valor Jornada Completa (R$)</span><input name="premiumPrice" value="${escapeHtml(settings.plans.premiumPrice)}" /></label>
+            <label class="admin-field"><span>Badge Jornada Essencial</span><input name="mentorBadge" value="${escapeHtml(settings.plans.mentorBadge)}" /></label>
+            <label class="admin-field"><span>Valor Jornada Essencial (R$)</span><input name="mentorPrice" value="${escapeHtml(settings.plans.mentorPrice)}" /></label>
           </div>
           <label class="admin-field"><span>Texto dos bot&otilde;es</span><input name="ctaText" value="${escapeHtml(settings.plans.ctaText)}" /></label>
-          <label class="admin-check"><input name="premiumVisible" type="checkbox" ${settings.plans.premiumVisible ? "checked" : ""} /> <span>Exibir plano Premium</span></label>
-          <label class="admin-check"><input name="mentorVisible" type="checkbox" ${settings.plans.mentorVisible ? "checked" : ""} /> <span>Exibir plano Mentor</span></label>
+          <label class="admin-check"><input name="premiumVisible" type="checkbox" ${settings.plans.premiumVisible ? "checked" : ""} /> <span>Exibir Jornada Completa</span></label>
+          <label class="admin-check"><input name="mentorVisible" type="checkbox" ${settings.plans.mentorVisible ? "checked" : ""} /> <span>Exibir Jornada Essencial</span></label>
         `, "admin-settings-card")}
         ${GoldenCard(`
-          <h2 class="settings-title">Checkout externo</h2>
+          <h2 class="settings-title">Checkout legado (compatibilidade)</h2>
+          <p class="transparency-note">Os links de compra ativos agora são configurados no cadastro de cada produto em Planos. Esta seção mantém apenas as preferências antigas.</p>
           <label class="admin-field"><span>Provedor principal</span><select name="provider">
             ${providerOptions.map((option) => `<option value="${option}" ${settings.checkout.provider === option ? "selected" : ""}>${option}</option>`).join("")}
           </select></label>
-          <label class="admin-field"><span>URL checkout Premium</span><input name="premiumCheckoutUrl" type="url" value="${escapeHtml(settings.checkout.premiumCheckoutUrl)}" placeholder="https://..." /></label>
-          <label class="admin-field"><span>URL checkout Mentor</span><input name="mentorCheckoutUrl" type="url" value="${escapeHtml(settings.checkout.mentorCheckoutUrl)}" placeholder="https://..." /></label>
+          <label class="admin-field"><span>URL checkout legado Premium</span><input name="premiumCheckoutUrl" type="url" value="${escapeHtml(settings.checkout.premiumCheckoutUrl)}" placeholder="Não usado pelos planos atuais" /></label>
+          <label class="admin-field"><span>URL checkout legado Mentor</span><input name="mentorCheckoutUrl" type="url" value="${escapeHtml(settings.checkout.mentorCheckoutUrl)}" placeholder="Não usado pelos planos atuais" /></label>
           <label class="admin-field"><span>Instru&ccedil;&atilde;o ap&oacute;s pagamento</span><textarea name="accessInstruction" rows="3">${escapeHtml(settings.checkout.accessInstruction)}</textarea></label>
         `, "admin-settings-card")}
         ${GoldenCard(`
@@ -7243,10 +7260,10 @@ function adminSettingsFromForm(formData) {
       globalNotice: String(formData.get("globalNotice") || "").trim(),
     },
     plans: {
-      premiumBadge: String(formData.get("premiumBadge") || "").trim() || "PREMIUM",
-      premiumPrice: String(formData.get("premiumPrice") || "").trim() || "29,90",
-      mentorBadge: String(formData.get("mentorBadge") || "").trim() || "MENTOR",
-      mentorPrice: String(formData.get("mentorPrice") || "").trim() || "97,00",
+      premiumBadge: String(formData.get("premiumBadge") || "").trim() || "COMPLETA",
+      premiumPrice: String(formData.get("premiumPrice") || "").trim() || "49,90",
+      mentorBadge: String(formData.get("mentorBadge") || "").trim() || "ESSENCIAL",
+      mentorPrice: String(formData.get("mentorPrice") || "").trim() || "9,90",
       ctaText: String(formData.get("ctaText") || "").trim() || "INICIAR A MINHA JORNADA",
       premiumVisible: formData.get("premiumVisible") === "on",
       mentorVisible: formData.get("mentorVisible") === "on",
@@ -7267,16 +7284,32 @@ function adminSettingsFromForm(formData) {
   };
 }
 
+function parsePriceLabelToCents(value) {
+  const normalized = String(value || "")
+    .trim()
+    .replace(/\s/g, "")
+    .replace(/\./g, "")
+    .replace(",", ".");
+  if (!normalized || !/^\d+(\.\d{1,2})?$/.test(normalized)) {
+    return null;
+  }
+  const amount = Number(normalized);
+  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : null;
+}
+
 function adminPlanFromForm(formData) {
   const features = String(formData.get("features") || "")
     .split("\n")
     .map((feature) => feature.trim())
     .filter(Boolean);
+  const priceLabel = String(formData.get("priceLabel") || "").trim();
   return {
     plan_id: String(formData.get("planId") || "").trim(),
     display_name: String(formData.get("displayName") || "").trim(),
     badge: String(formData.get("badge") || "").trim(),
-    price_label: String(formData.get("priceLabel") || "").trim(),
+    price_label: priceLabel,
+    price_cents: parsePriceLabelToCents(priceLabel),
+    currency: "BRL",
     billing_label: String(formData.get("billingLabel") || "").trim(),
     description: String(formData.get("description") || "").trim(),
     cta_text: String(formData.get("ctaText") || "").trim(),
@@ -7293,6 +7326,20 @@ function submitAdminPlan(formData) {
   if (!plan.plan_id || !plan.display_name) {
     setState({
       adminNotice: "Informe pelo menos o nome do plano.",
+      adminNoticeKind: "error",
+    });
+    return;
+  }
+  if (plan.price_cents === null) {
+    setState({
+      adminNotice: "Informe um pre&ccedil;o v&aacute;lido em reais, como 49,90.",
+      adminNoticeKind: "error",
+    });
+    return;
+  }
+  if (plan.checkout_active && (!/^https:\/\//i.test(plan.checkout_url) || plan.price_cents <= 0)) {
+    setState({
+      adminNotice: "Para ativar a compra, informe uma URL HTTPS e um pre&ccedil;o maior que zero.",
       adminNoticeKind: "error",
     });
     return;
