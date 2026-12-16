@@ -13,6 +13,9 @@ const privacyHtml = fs.readFileSync("privacy.html", "utf8");
 const termsHtml = fs.readFileSync("terms.html", "utf8");
 const netlifyConfig = fs.readFileSync("netlify.toml", "utf8");
 const vercelConfig = fs.readFileSync("vercel.json", "utf8");
+const cloudflareHeaders = fs.readFileSync("_headers", "utf8");
+const cloudflareRedirects = fs.readFileSync("_redirects", "utf8");
+const staticBuildScript = fs.readFileSync("scripts/build-static.js", "utf8");
 
 assert.strictEqual(manifest.name, "Drive Mental");
 assert.strictEqual(manifest.start_url, "/");
@@ -76,6 +79,8 @@ assert.ok(runtimeConfigSource.includes("https://qgvlkpaociypyxduvsqm.supabase.co
 assert.ok(runtimeConfigSource.includes("sb_publishable_1Lh5PLaeNXnD_6DFGa6H6A_yhqO0Ocs"));
 assert.ok(runtimeConfigSource.includes('billingMode: "external-checkout"'));
 assert.ok(supabaseClientSource.includes("DriveAstralSupabase"));
+assert.ok(supabaseClientSource.includes('const currentOrigin = String(globalScope.location?.origin || "").trim().replace(/\\/$/, "");'));
+assert.ok(supabaseClientSource.indexOf("const currentOrigin") < supabaseClientSource.indexOf("const configured"));
 assert.ok(supabaseClientSource.includes("@supabase/supabase-js@2.102.0"));
 
 assert.ok(serverSource.includes('".webmanifest": "application/manifest+json; charset=utf-8"'));
@@ -86,6 +91,13 @@ assert.ok(netlifyConfig.includes("Content-Security-Policy"));
 assert.ok(netlifyConfig.includes("Permissions-Policy"));
 assert.ok(vercelConfig.includes("Content-Security-Policy"));
 assert.ok(vercelConfig.includes("Strict-Transport-Security"));
+assert.ok(cloudflareHeaders.includes("Content-Security-Policy"));
+assert.ok(cloudflareHeaders.includes("Strict-Transport-Security"));
+assert.ok(cloudflareHeaders.includes("Cache-Control: no-cache, no-store, must-revalidate"));
+assert.ok(cloudflareHeaders.includes("connect-src 'self' https://*.supabase.co wss://*.supabase.co"));
+assert.ok(cloudflareRedirects.includes("/* /index.html 200"));
+assert.ok(staticBuildScript.includes('"_headers"'));
+assert.ok(staticBuildScript.includes('"_redirects"'));
 
 assert.ok(privacyHtml.includes("Privacidade e Dados"));
 assert.ok(privacyHtml.includes("armazenados localmente"));
