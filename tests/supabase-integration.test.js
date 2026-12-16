@@ -142,6 +142,9 @@ assert.ok(supabaseConfig.includes("verify_jwt = false"));
 
 assert.ok(clientSource.includes("signInWithPassword"));
 assert.ok(clientSource.includes("function authRedirectBase()"));
+assert.ok(clientSource.includes("globalScope.location?.origin"));
+assert.ok(clientSource.includes("getPublicLaunchConfig"));
+assert.ok(clientSource.includes('client.rpc("get_public_launch_config")'));
 assert.ok(clientSource.includes("emailRedirectTo: `${authRedirectBase()}/login`"));
 assert.ok(clientSource.includes("redirectTo: `${authRedirectBase()}/login?recovery=1`"));
 assert.ok(clientSource.includes("loadCurrentAccessPlans"));
@@ -180,7 +183,7 @@ assert.ok(deployScript.includes("Database migrations are locked for the Drive Me
 assert.ok(supabaseConfig.includes('project_id = "xvwbtxsryehozinshyfr"'));
 assert.ok(deployScript.includes("--db-url"));
 assert.ok(runtimeExample.includes('authMode: "supabase"'));
-assert.ok(runtimeExample.includes('publicAppUrl: "https://drivemental.vercel.app"'));
+assert.ok(runtimeExample.includes('publicAppUrl: "https://drivemental.pages.dev"'));
 assert.ok(runtimeExample.includes("supabasePublishableKey"));
 assert.ok(runtimeExample.includes('paymentProvider: "hotmart"'));
 
@@ -192,6 +195,10 @@ assert.ok(workflow.includes("2026.12.15-xvwb-rc1"));
 assert.ok(appSource.includes('COMPLETE_30D: "premium"'));
 assert.ok(appSource.includes('ESSENTIAL_3D: "essential"'));
 assert.ok(appSource.includes('["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"]'));
+assert.ok(appSource.includes('CommercialPlanCard("ESSENTIAL_3D"'));
+assert.ok(appSource.includes('CommercialPlanCard("COMPLETE_30D"'));
+assert.ok(appSource.includes("function requestPublicLaunchConfig()"));
+assert.ok(appSource.includes("checkout_active === true"));
 assert.ok(appSource.includes("function hasFullAreaAccess()"));
 assert.ok(appSource.includes('currentPlanId() === "essential"'));
 assert.ok(appSource.includes("isFullPlan: hasFullAreaAccess()"));

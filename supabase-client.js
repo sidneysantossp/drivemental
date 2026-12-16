@@ -41,14 +41,12 @@
   }
 
   function authRedirectBase() {
+    const currentOrigin = String(globalScope.location?.origin || "").trim().replace(/\/$/, "");
+    if (/^https?:\/\//i.test(currentOrigin)) {
+      return currentOrigin;
+    }
     const configured = String(config().publicAppUrl || "").trim().replace(/\/$/, "");
-    if (configured) {
-      return configured;
-    }
-    if (globalScope.location?.hostname === "drivemental.vercel.app") {
-      return "https://drivemental.vercel.app";
-    }
-    return globalScope.location?.origin || "";
+    return /^https?:\/\//i.test(configured) ? configured : "";
   }
 
   function isEnabled() {
@@ -628,6 +626,18 @@
     return data?.role || null;
   }
 
+  async function getPublicLaunchConfig() {
+    const client = await getClient();
+    if (!client) {
+      return { settings: {}, plans: [] };
+    }
+    const { data, error } = await client.rpc("get_public_launch_config");
+    if (error) {
+      throw error;
+    }
+    return data && typeof data === "object" ? data : { settings: {}, plans: [] };
+  }
+
   async function loadAdminSettings() {
     const client = await getClient();
     if (!client) {
@@ -698,7 +708,7 @@
     }
     const { data, error } = await client
       .from("plan_catalog")
-      .select("plan_id,display_name,badge,price_label,billing_label,description,cta_text,checkout_url,is_visible,sort_order,features,updated_at")
+      .select("plan_id,code,public_name,display_name,badge,price_cents,price_label,currency,billing_type,billing_label,description,cta_text,checkout_url,checkout_active,purchasable,active,visible,is_visible,sort_order,display_order,features,updated_at")
       .order("sort_order", { ascending: true });
     if (error) {
       throw error;
@@ -825,6 +835,7 @@
     saveProtocolProgress,
     loadProgress,
     getAdminRole,
+    getPublicLaunchConfig,
     loadAdminSettings,
     saveAdminSettings,
     listAdminUsers,
