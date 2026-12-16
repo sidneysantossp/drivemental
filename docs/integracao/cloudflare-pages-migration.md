@@ -28,7 +28,7 @@ O Drive Mental é uma aplicação estática/PWA compilada por `npm run build` pa
 
 O build copia `_headers` e `_redirects` para `dist`:
 - `_headers` replica a CSP, Permissions Policy, HSTS, Referrer Policy, X-Frame-Options e desativa cache do service worker.
-- `_redirects` fornece fallback SPA para rotas do cliente (`/login`, `/admin`, `/app/*`, etc.).
+- O fallback SPA é fornecido pelo próprio Cloudflare Pages quando não existe um `404.html` de nível superior. O arquivo `_redirects` fica vazio: a regra catch-all `/* /index.html 200` foi rejeitada pelo parser do Pages como loop infinito e não deve ser publicada.
 
 A Vercel configuration permanece no repositório durante o rollout para manter rollback simples. Netlify configuration também permanece intacta. Não apagar arquivos de hospedagem antiga antes de confirmar domínio e PWA na nova origem.
 
