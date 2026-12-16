@@ -41,14 +41,17 @@
   }
 
   function authRedirectBase() {
+    const currentOrigin = String(globalScope.location?.origin || "").trim().replace(/\/$/, "");
+    if (/^https?:\/\//i.test(currentOrigin)) {
+      return currentOrigin;
+    }
+
     const configured = String(config().publicAppUrl || "").trim().replace(/\/$/, "");
     if (configured) {
       return configured;
     }
-    if (globalScope.location?.hostname === "drivemental.vercel.app") {
-      return "https://drivemental.vercel.app";
-    }
-    return globalScope.location?.origin || "";
+
+    return "";
   }
 
   function isEnabled() {
