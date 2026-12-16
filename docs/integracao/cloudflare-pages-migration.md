@@ -32,6 +32,11 @@ O build copia `_headers` e `_redirects` para `dist`:
 
 A Vercel configuration permanece no repositório durante o rollout para manter rollback simples. Netlify configuration também permanece intacta. Não apagar arquivos de hospedagem antiga antes de confirmar domínio e PWA na nova origem.
 
+
+### Atualização de cache da PWA
+
+Quando `app.js`, `supabase-client.js` ou `runtime-config.js` mudarem, os parâmetros de versão desses assets devem ser incrementados no `index.html`. O `CACHE_VERSION` do service worker também deve ser incrementado para forçar a instalação de um novo App Shell e remover o cache anterior.
+
 ## Testes de aceitação em preview
 
 1. `/` carrega sem erros de console.
