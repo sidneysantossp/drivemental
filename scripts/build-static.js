@@ -13,6 +13,8 @@ const entries = [
   "platform.js",
   "manifest.webmanifest",
   "sw.js",
+  "_headers",
+  "_redirects",
   "privacy.html",
   "terms.html",
   "assets",
