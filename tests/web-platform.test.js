@@ -79,6 +79,8 @@ assert.ok(runtimeConfigSource.includes("https://qgvlkpaociypyxduvsqm.supabase.co
 assert.ok(runtimeConfigSource.includes("sb_publishable_1Lh5PLaeNXnD_6DFGa6H6A_yhqO0Ocs"));
 assert.ok(runtimeConfigSource.includes('billingMode: "external-checkout"'));
 assert.ok(supabaseClientSource.includes("DriveAstralSupabase"));
+assert.ok(supabaseClientSource.includes('const currentOrigin = String(globalScope.location?.origin || "").trim().replace(/\\/$/, "");'));
+assert.ok(supabaseClientSource.indexOf("const currentOrigin") < supabaseClientSource.indexOf("const configured"));
 assert.ok(supabaseClientSource.includes("@supabase/supabase-js@2.102.0"));
 
 assert.ok(serverSource.includes('".webmanifest": "application/manifest+json; charset=utf-8"'));
