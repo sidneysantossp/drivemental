@@ -5,7 +5,7 @@ REPO_DIR="${REPO_DIR:-/home/ubuntu/drivemental}"
 HTML_FILE="${HTML_FILE:-}"
 CONFIG_FILE="$REPO_DIR/runtime-config.js"
 SOURCE_URL="${SUPABASE_SOURCE_URL:-}"
-NEW_URL="${SUPABASE_DESTINATION_URL:-https://qgvlkpaociypyxduvsqm.supabase.co}"
+NEW_URL="${SUPABASE_DESTINATION_URL:-https://xvwbtxsryehozinshyfr.supabase.co}"
 
 if [[ -z "$HTML_FILE" || ! -r "$HTML_FILE" ]]; then
   echo "HTML_FILE must point to the saved Supabase dashboard HTML" >&2

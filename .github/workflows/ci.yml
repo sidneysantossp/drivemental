@@ -83,6 +83,7 @@ jobs:
       - name: Run production smoke and runtime proof
         env:
           DM_PRODUCTION_URL: https://drivemental.vercel.app
-          DM_DELETE_ACCOUNT_URL: https://qgvlkpaociypyxduvsqm.supabase.co/functions/v1/delete-account
-          DM_EXPECTED_RELEASE: 2026.08.21-f7-rc1
+          DM_DELETE_ACCOUNT_URL: https://xvwbtxsryehozinshyfr.supabase.co/functions/v1/delete-account
+          DM_SUPABASE_PROJECT_REF: xvwbtxsryehozinshyfr
+          DM_EXPECTED_RELEASE: 2026.12.15-xvwb-rc1
         run: bash scripts/release-runtime-proof.sh

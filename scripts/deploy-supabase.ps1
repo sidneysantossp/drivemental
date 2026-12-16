@@ -1,7 +1,8 @@
 param(
-  [string]$ProjectRef = "qgvlkpaociypyxduvsqm",
+  [string]$ProjectRef = "xvwbtxsryehozinshyfr",
   [string]$DbPassword = $env:SUPABASE_DB_PASSWORD,
-  [switch]$SkipFunctions
+  [switch]$SkipFunctions,
+  [switch]$ApplyDatabaseMigrations
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,13 +41,20 @@ if (-not $ProjectRef) {
 Write-Host "Deploying Drive Mental Supabase project: $ProjectRef"
 Write-Host "Secrets are read from environment variables and are not stored in the repo."
 
-if ($DbPassword) {
+if ($ApplyDatabaseMigrations) {
+  if ($ProjectRef -eq "xvwbtxsryehozinshyfr") {
+    throw "Database migrations are locked for the Drive Mental target until a schema baseline is reconciled and approved."
+  }
+
+  if (-not $DbPassword) {
+    throw "SUPABASE_DB_PASSWORD is required when -ApplyDatabaseMigrations is specified."
+  }
+
   $encodedPassword = [System.Uri]::EscapeDataString($DbPassword)
   $dbUrl = "postgresql://postgres:$encodedPassword@db.$ProjectRef.supabase.co:5432/postgres"
   Invoke-Supabase @("supabase", "db", "push", "--db-url", $dbUrl, "--yes")
 } else {
-  Write-Host "SUPABASE_DB_PASSWORD is not set. Falling back to the linked project."
-  Invoke-Supabase @("supabase", "db", "push", "--linked", "--yes")
+  Write-Host "Database migrations NOT applied. The existing target schema must be baselined and reconciled first." -ForegroundColor Yellow
 }
 
 if ($SkipFunctions) {

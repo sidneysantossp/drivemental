@@ -1,4 +1,4 @@
-project_id = "drive-astral"
+project_id = "xvwbtxsryehozinshyfr"
 
 [functions.delete-account]
 verify_jwt = false

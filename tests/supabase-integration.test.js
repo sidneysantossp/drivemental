@@ -25,6 +25,10 @@ const firstReadingMigration = fs.readFileSync(
   "supabase/migrations/202607160001_first_reading_flow.sql",
   "utf8",
 );
+const canonicalPlanAccessMigration = fs.readFileSync(
+  "supabase/migrations/202612150001_align_complete_30d_reading_access.sql",
+  "utf8",
+);
 const consultationGuardrailsMigration = fs.readFileSync(
   "supabase/migrations/202607170001_consultation_guardrails.sql",
   "utf8",
@@ -38,6 +42,7 @@ const clientSource = fs.readFileSync("supabase-client.js", "utf8");
 const deployScript = fs.readFileSync("scripts/deploy-supabase.ps1", "utf8");
 const runtimeExample = fs.readFileSync("runtime-config.example.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/ci.yml", "utf8");
+const appSource = fs.readFileSync("app.js", "utf8");
 
 assert.ok(migration.includes("references auth.users(id) on delete cascade"));
 assert.strictEqual(
@@ -116,8 +121,16 @@ assert.ok(consultationGuardrailsMigration.includes("from public.profiles"));
 assert.ok(consultationGuardrailsMigration.includes("from public.admin_roles"));
 assert.ok(consultationGuardrailsMigration.includes("from public.user_access_plans"));
 assert.ok(consultationGuardrailsMigration.includes("before insert on public.readings"));
+assert.ok(canonicalPlanAccessMigration.includes("'COMPLETE_30D'"));
+assert.ok(canonicalPlanAccessMigration.includes("can_insert_reading"));
+assert.ok(canonicalPlanAccessMigration.includes("ESSENTIAL_3D deliberately remains limited"));
 
 assert.ok(deleteAccount.includes("auth.admin.deleteUser"));
+assert.ok(deleteAccount.includes("requestBody?.confirmation !== true"));
+assert.ok(deleteAccount.includes('.eq("role", "owner")'));
+assert.ok(deleteAccount.includes("owner_account_delete_blocked"));
+assert.ok(deleteAccount.indexOf("owner_account_delete_blocked") < deleteAccount.indexOf("admin.auth.admin.deleteUser"));
+assert.ok(deleteAccount.indexOf("requestBody?.confirmation !== true") < deleteAccount.indexOf("admin.auth.admin.deleteUser"));
 assert.ok(deleteAccount.includes("auth.getUser"));
 assert.ok(deleteAccount.includes("X-Request-ID"));
 assert.ok(deleteAccount.includes("request_id: requestId"));
@@ -132,7 +145,7 @@ assert.ok(clientSource.includes("function authRedirectBase()"));
 assert.ok(clientSource.includes("emailRedirectTo: `${authRedirectBase()}/login`"));
 assert.ok(clientSource.includes("redirectTo: `${authRedirectBase()}/login?recovery=1`"));
 assert.ok(clientSource.includes("loadCurrentAccessPlans"));
-assert.ok(clientSource.includes("planId: activeAccess?.plan_id || \"free\""));
+assert.ok(clientSource.includes('planId: normalizeAccessPlanId(activeAccess?.plan_id || "free")'));
 assert.ok(clientSource.includes("resetPasswordForEmail"));
 assert.ok(clientSource.includes('functions.invoke("delete-account"'));
 assert.ok(!clientSource.includes('from("access_entitlements")'));
@@ -143,6 +156,10 @@ assert.ok(clientSource.includes("listAdminUsers"));
 assert.ok(clientSource.includes("listAdminPlans"));
 assert.ok(clientSource.includes("saveAdminPlan"));
 assert.ok(clientSource.includes("assignAdminUserPlan"));
+assert.ok(clientSource.includes('client.rpc("admin_save_access_action"'));
+assert.ok(clientSource.includes('COMPLETE_30D: "premium"'));
+assert.ok(clientSource.includes('ESSENTIAL_3D: "essential"'));
+assert.ok(clientSource.includes('ACCESS_END_DATE_REQUIRED'));
 assert.ok(clientSource.includes("loadReadingById"));
 assert.ok(clientSource.includes("findFirstReading"));
 assert.ok(clientSource.includes("findReadingForCycle"));
@@ -155,6 +172,12 @@ assert.ok(clientSource.includes('from("profiles")'));
 assert.ok(clientSource.includes('from("plan_catalog")'));
 assert.ok(clientSource.includes('from("user_access_plans")'));
 assert.ok(deployScript.includes("npx.cmd"));
+assert.ok(deployScript.includes('ProjectRef = "xvwbtxsryehozinshyfr"'));
+assert.ok(deployScript.includes("[switch]$ApplyDatabaseMigrations"));
+assert.ok(deployScript.includes("if ($ApplyDatabaseMigrations)"));
+assert.ok(deployScript.includes("Database migrations NOT applied"));
+assert.ok(deployScript.includes("Database migrations are locked for the Drive Mental target"));
+assert.ok(supabaseConfig.includes('project_id = "xvwbtxsryehozinshyfr"'));
 assert.ok(deployScript.includes("--db-url"));
 assert.ok(runtimeExample.includes('authMode: "supabase"'));
 assert.ok(runtimeExample.includes('publicAppUrl: "https://drivemental.vercel.app"'));
@@ -164,5 +187,13 @@ assert.ok(runtimeExample.includes('paymentProvider: "hotmart"'));
 assert.ok(workflow.includes("permissions:"));
 assert.ok(workflow.includes("contents: read"));
 assert.ok(workflow.includes("npm test"));
+assert.ok(workflow.includes("xvwbtxsryehozinshyfr"));
+assert.ok(workflow.includes("2026.12.15-xvwb-rc1"));
+assert.ok(appSource.includes('COMPLETE_30D: "premium"'));
+assert.ok(appSource.includes('ESSENTIAL_3D: "essential"'));
+assert.ok(appSource.includes('["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"]'));
+assert.ok(appSource.includes("function hasFullAreaAccess()"));
+assert.ok(appSource.includes('currentPlanId() === "essential"'));
+assert.ok(appSource.includes("isFullPlan: hasFullAreaAccess()"));
 
 console.log("supabase integration tests passed");

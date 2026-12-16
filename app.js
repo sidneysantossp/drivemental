@@ -1808,7 +1808,13 @@ function historyEntryById(readingId) {
 }
 
 function normalizePlanId(value) {
-  return String(value || "").trim().toLowerCase();
+  const raw = String(value || "").trim();
+  const canonical = {
+    COMPLETE_30D: "premium",
+    ESSENTIAL_3D: "essential",
+    FREE_ACCESS: "free",
+  };
+  return canonical[raw.toUpperCase()] || raw.toLowerCase();
 }
 
 function paidPlanIds() {
@@ -1832,6 +1838,18 @@ function isActiveAccessPlan(access) {
   }
   const expiresAt = Date.parse(access.expires_at || access.expiresAt);
   return Number.isNaN(expiresAt) || expiresAt > Date.now();
+}
+
+function hasFullAreaAccess() {
+  if (isAdminProfile()) {
+    return true;
+  }
+  const account = state.account || {};
+  if (account.accessMode === "local-demo") {
+    return true;
+  }
+  return ["premium", "mentor", "monthly", "guided", "drive", "drive-astral", "jornada-guiada"]
+    .includes(currentPlanId());
 }
 
 function hasPremiumAccess() {
@@ -1922,11 +1940,14 @@ function freeConsultationUsed() {
 }
 
 function canStartConsultationForArea(areaId) {
-  if (hasPremiumAccess()) {
+  if (hasFullAreaAccess()) {
     return true;
   }
   const normalizedAreaId = normalizeAreaId(areaId);
   const allowedAreaId = freeAllowedConsultationAreaId();
+  if (currentPlanId() === "essential") {
+    return Boolean(allowedAreaId) && normalizedAreaId === allowedAreaId;
+  }
   if (allowedAreaId) {
     return normalizedAreaId === allowedAreaId;
   }
@@ -4129,7 +4150,9 @@ function AdminDashboardScreen() {
 
 function AdminUsersScreen() {
   const users = Array.isArray(state.adminUsers) ? state.adminUsers : [];
-  const planOptions = adminPlanRows();
+  const planOptions = adminPlanRows().filter((plan) => (
+    ["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"].includes(String(plan.plan_id || "").toUpperCase())
+  ));
   const statusOptions = adminAccessStatusOptions();
   const rows = users.map((user) => {
     const access = adminAccessForUser(user.user_id);
@@ -4170,7 +4193,7 @@ function AdminUsersScreen() {
       <div>
         <span class="eyebrow">ACESSOS</span>
         <h2>Gerenciamento de usu&aacute;rios</h2>
-        <p>Esta tela lista os perfis cadastrados e prepara a libera&ccedil;&atilde;o manual de Premium ou Mentor ap&oacute;s pagamento externo.</p>
+        <p>Esta tela lista os perfis cadastrados e prepara a libera&ccedil;&atilde;o manual dos planos Essencial (3 dias) e Completo (30 dias) ap&oacute;s valida&ccedil;&atilde;o do pagamento externo.</p>
       </div>
       <button class="button-primary" data-route="admin-settings" type="button">Configurar checkout ${icon("arrow")}</button>
     </section>
@@ -5044,7 +5067,7 @@ function newConsultationContext() {
     areaStates,
     selectedState,
     isAdmin: isAdminProfile(),
-    isFullPlan: hasPremiumAccess(),
+    isFullPlan: hasFullAreaAccess(),
     processing: state.consultationStatus === "processing",
   };
 }
@@ -7994,7 +8017,7 @@ function bindEvents() {
     element.addEventListener("click", (event) => {
       event.preventDefault();
       const areaId = normalizeAreaId(element.dataset.startAreaId);
-      if (!canStartConsultationForArea(areaId) && !hasPremiumAccess()) {
+      if (!canStartConsultationForArea(areaId) && !hasFullAreaAccess()) {
         setState({ upgradeModalOpen: true, upgradeAreaId: areaId });
         return;
       }

@@ -2,8 +2,9 @@
 set -Eeuo pipefail
 
 BASE_URL="${DM_PRODUCTION_URL:-https://drivemental.vercel.app}"
-EDGE_URL="${DM_DELETE_ACCOUNT_URL:-https://qgvlkpaociypyxduvsqm.supabase.co/functions/v1/delete-account}"
-EXPECTED_RELEASE="${DM_EXPECTED_RELEASE:-2026.08.21-f7-rc1}"
+EDGE_URL="${DM_DELETE_ACCOUNT_URL:-https://xvwbtxsryehozinshyfr.supabase.co/functions/v1/delete-account}"
+EXPECTED_RELEASE="${DM_EXPECTED_RELEASE:-2026.12.15-xvwb-rc1}"
+EXPECTED_PROJECT_REF="${DM_SUPABASE_PROJECT_REF:-xvwbtxsryehozinshyfr}"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/dm-release-proof.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -38,13 +39,14 @@ curl -fsS --max-time 25 "$BASE_URL/runtime-config.js" -o "$runtime_body" || fail
 grep -q "release: \"${EXPECTED_RELEASE}\"" "$runtime_body" || fail "release_mismatch:${EXPECTED_RELEASE}"
 grep -q 'environment: "production"' "$runtime_body" || fail environment_not_production
 grep -q 'authMode: "supabase"' "$runtime_body" || fail auth_mode_mismatch
+grep -q "https://${EXPECTED_PROJECT_REF}.supabase.co" "$runtime_body" || fail supabase_project_ref_mismatch
 key="$(sed -nE 's/.*supabasePublishableKey:[[:space:]]*"([^"]+)".*/\1/p' "$runtime_body")"
 [[ -n "$key" ]] || fail publishable_key_not_found
 
 edge_request() {
   local label="$1" method="$2" expected="$3"; shift 3
   local body="$TMP/${label}.body" headers="$TMP/${label}.headers" status request_id returned_id
-  request_id="dm-f7-rc1-runtime-${label}"
+  request_id="dm-xvwb-rc1-runtime-${label}"
   status="$(curl -sS --max-time 25 -X "$method" -H "x-request-id: $request_id" "$@" -D "$headers" -o "$body" -w '%{http_code}' "$EDGE_URL")" || fail "edge_curl:${label}"
   [[ "$status" == "$expected" ]] || fail "edge_status:${label}:${status}:expected_${expected}"
   grep -qi '^access-control-allow-origin:' "$headers" || fail "edge_cors_origin:${label}"

@@ -109,9 +109,63 @@ Deno.serve(async (request) => {
     );
   }
 
+  let requestBody: Record<string, unknown> | null = null;
+  try {
+    const parsedBody = await request.json();
+    if (parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)) {
+      requestBody = parsedBody as Record<string, unknown>;
+    }
+  } catch {
+    return jsonResponse(
+      { error: "confirmation_required" },
+      400,
+      requestId,
+      request.method,
+      "confirmation_required",
+    );
+  }
+
+  if (requestBody?.confirmation !== true) {
+    return jsonResponse(
+      { error: "confirmation_required" },
+      400,
+      requestId,
+      request.method,
+      "confirmation_required",
+    );
+  }
+
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: ownerRole, error: ownerRoleError } = await admin
+    .from("admin_roles")
+    .select("user_id")
+    .eq("user_id", userData.user.id)
+    .eq("role", "owner")
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (ownerRoleError) {
+    return jsonResponse(
+      { error: "account_deletion_unavailable" },
+      503,
+      requestId,
+      request.method,
+      "owner_check_failed",
+    );
+  }
+
+  if (ownerRole) {
+    return jsonResponse(
+      { error: "owner_account_delete_blocked" },
+      403,
+      requestId,
+      request.method,
+      "owner_account_delete_blocked",
+    );
+  }
+
   const { error: deleteError } = await admin.auth.admin.deleteUser(userData.user.id);
 
   if (deleteError) {

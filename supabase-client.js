@@ -101,6 +101,17 @@
     return clientPromise;
   }
 
+  function normalizeAccessPlanId(value) {
+    const raw = String(value || "").trim();
+    const code = raw.toUpperCase();
+    const canonical = {
+      COMPLETE_30D: "premium",
+      ESSENTIAL_3D: "essential",
+      FREE_ACCESS: "free",
+    };
+    return canonical[code] || raw.toLowerCase();
+  }
+
   function activeAccessPlan(accessPlans) {
     const now = Date.now();
     const planWeight = {
@@ -108,16 +119,22 @@
       guided: 30,
       premium: 20,
       monthly: 20,
+      essential: 15,
       free: 10,
     };
     return (accessPlans || [])
       .filter((access) => {
         const status = String(access.status || "active").toLowerCase();
+        const startsAt = access.starts_at ? Date.parse(access.starts_at) : null;
         const expiresAt = access.expires_at ? Date.parse(access.expires_at) : null;
         return ["active", "courtesy"].includes(status)
+          && (!startsAt || Number.isNaN(startsAt) || startsAt <= now)
           && (!expiresAt || Number.isNaN(expiresAt) || expiresAt > now);
       })
-      .sort((left, right) => (planWeight[right.plan_id] || 0) - (planWeight[left.plan_id] || 0))[0] || null;
+      .sort((left, right) => (
+        (planWeight[normalizeAccessPlanId(right.plan_id)] || 0)
+        - (planWeight[normalizeAccessPlanId(left.plan_id)] || 0)
+      ))[0] || null;
   }
 
   function accountFrom(user, profile, accessPlans = [], hasFirstReading = false) {
@@ -133,7 +150,7 @@
       primaryAreaId: profile?.primary_area_id || "",
       onboardingComplete: Boolean(profile?.birth_date && profile?.primary_area_id && hasFirstReading),
       accessMode: "supabase",
-      planId: activeAccess?.plan_id || "free",
+      planId: normalizeAccessPlanId(activeAccess?.plan_id || "free"),
       accessPlans,
     };
   }
@@ -711,14 +728,61 @@
     if (userError || !userData.user) {
       throw userError || new Error("AUTH_REQUIRED");
     }
-    const payload = {
-      ...access,
-      created_by: userData.user.id,
-      starts_at: access.starts_at || new Date().toISOString(),
-    };
-    const { error } = await client
+
+    const planCode = String(access.plan_id || "").trim().toUpperCase();
+    const allowedPlanCodes = new Set(["FREE_ACCESS", "ESSENTIAL_3D", "COMPLETE_30D"]);
+    if (!allowedPlanCodes.has(planCode)) {
+      throw new Error("ACCESS_PLAN_NOT_SUPPORTED");
+    }
+
+    const statusInput = String(access.status || "active").toLowerCase();
+    const targetStatus = {
+      active: "active",
+      paused: "suspended",
+      expired: "expired",
+      canceled: "cancelled",
+      courtesy: "active",
+    }[statusInput];
+    if (!targetStatus) {
+      throw new Error("ACCESS_STATUS_NOT_SUPPORTED");
+    }
+
+    const startsAt = access.starts_at || new Date().toISOString();
+    const endsAt = access.expires_at || (
+      planCode === "COMPLETE_30D" && ["active", "courtesy"].includes(statusInput)
+        ? new Date(Date.parse(startsAt) + (30 * 24 * 60 * 60 * 1000)).toISOString()
+        : null
+    );
+    const source = statusInput === "courtesy" ? "courtesy" : "manual";
+    const reason = String(access.notes || "Acesso atualizado manualmente pelo painel Drive Mental").trim();
+
+    if (planCode === "COMPLETE_30D" && ["active", "courtesy"].includes(statusInput) && !endsAt) {
+      throw new Error("ACCESS_END_DATE_REQUIRED");
+    }
+
+    const { data: previousAccess, error: previousError } = await client
       .from("user_access_plans")
-      .upsert(payload, { onConflict: "user_id,plan_id" });
+      .select("assignment_id,user_id,plan_id,status,source,starts_at,expires_at")
+      .eq("user_id", access.user_id)
+      .eq("plan_id", planCode)
+      .maybeSingle();
+    if (previousError) {
+      throw previousError;
+    }
+
+    const { error } = await client.rpc("admin_save_access_action", {
+      p_action: {
+        mode: "grant",
+        user_id: access.user_id,
+        plan_code: planCode,
+        source,
+        status: targetStatus,
+        starts_at: startsAt,
+        ends_at: endsAt,
+        reason,
+      },
+      p_previous_access: previousAccess || {},
+    });
     if (error) {
       throw error;
     }
